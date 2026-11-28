@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 247 248 250;
+  --surface: 255 255 255;
+  --subtle: 241 243 247;
+  --line: 228 231 236;
+  --ink: 26 34 51;
+  --muted: 91 101 119;
+  --primary: 27 43 75;
+  --primary-fg: 255 255 255;
+  --accent: 59 125 221;
+  --accent-soft: 220 232 251;
+  --success: 22 128 84;
+  --warn: 180 110 10;
+  --danger: 196 50 50;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 23 25 30;
+  --surface: 34 37 44;
+  --subtle: 42 46 54;
+  --line: 52 57 66;
+  --ink: 232 234 238;
+  --muted: 160 168 182;
+  --primary: 91 155 240;
+  --primary-fg: 14 20 32;
+  --accent: 110 168 245;
+  --accent-soft: 40 56 84;
+  --success: 74 196 140;
+  --warn: 232 170 70;
+  --danger: 240 110 110;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body {
+  @apply bg-bg text-ink antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+*:focus-visible { @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-bg; }
+
+@layer components {
+  .prose-ww { @apply text-[15px] leading-relaxed text-ink; }
+  .prose-ww p { @apply my-2; }
+  .prose-ww ul { @apply my-2 list-disc pl-5 space-y-1; }
+  .prose-ww ol { @apply my-2 list-decimal pl-5 space-y-1; }
+  .prose-ww strong { @apply font-semibold; }
+  .prose-ww h1, .prose-ww h2, .prose-ww h3 { @apply mt-3 mb-1 font-semibold; }
+  .prose-ww code { @apply rounded bg-subtle px-1 py-0.5 text-[13px]; }
+  .prose-ww blockquote { @apply border-l-2 border-accent pl-3 text-muted; }
+  .prose-ww table { @apply my-2 w-full text-sm; }
+  .prose-ww th, .prose-ww td { @apply border border-line px-2 py-1 text-left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 3px; }

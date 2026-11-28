@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// WordWise: every signed-in Google user can read and write ONLY their own data,
+// stored under users/{their uid}. Nobody can list users or see another user's data.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Profile: name, email, photo, last sign-in time.
+    match /users/{uid} {
+      allow get, write: if isOwner(uid);
+    }
+
+    // Learning data, split into a few sections (each under 1 MB).
+    match /users/{uid}/sections/{section} {
+      allow get, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && section in ['vocab', 'grammar', 'phrases', 'interview', 'chats', 'activity', 'settings']
+        && request.resource.data.keys().hasOnly(['json', 'device', 'clientAt', 'updatedAt'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 1000000;
+    }
+
+    // Private settings (the user's Groq key).
+    match /users/{uid}/private/{docId} {
+      allow get, write: if isOwner(uid) && docId == 'settings';
+    }
+  }
+}

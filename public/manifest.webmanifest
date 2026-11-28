@@ -1,0 +1,23 @@
+{
+  "name": "WordWise — Practical English",
+  "short_name": "WordWise",
+  "description": "Learn one useful English word a day, with grammar lessons, workplace phrases and an AI tutor.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F8FA",
+  "theme_color": "#1B2B4B",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today's word", "url": "./#/daily-word", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "AI Tutor", "url": "./#/tutor", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Revision", "url": "./#/revision", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
