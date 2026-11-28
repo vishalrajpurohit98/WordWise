@@ -118,7 +118,7 @@ export default function VocabularyPage() {
                     <span className="text-xs text-muted">{w.partOfSpeech}</span>
                     <Badge>{capitalize(w.difficulty)}</Badge>
                     {pending(w.id) && <Badge tone="warn">Revision due</Badge>}
-                    {w.source === "starter" && <Badge tone="neutral">Built-in</Badge>}
+                    {w.source === "ai" && <Badge tone="accent">AI word</Badge>}
                   </div>
                   <p className="mt-0.5 truncate text-sm text-muted">{w.meaning}</p>
                 </Link>

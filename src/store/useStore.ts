@@ -16,6 +16,7 @@ import type {
   InterviewSet,
   ModelInfo,
   Phrase,
+  Preferences,
   RevisionSchedule,
   SentenceCheckResult,
   VocabStatus,
@@ -41,6 +42,7 @@ export interface DataState {
   activity: ActivityEvent[];
   sentenceHistory: (SentenceCheckResult & { id: string; at: string })[];
   settings: AISettings;
+  preferences: Preferences;
 }
 
 interface Actions {
@@ -81,6 +83,7 @@ interface Actions {
   setManualModel: (id: string | null) => void;
   setModels: (models: ModelInfo[], recommended: Partial<Record<AIProfile, string>>) => void;
   setRecommended: (profile: AIProfile, id: string) => void;
+  setPreferences: (patch: Partial<Preferences>) => void;
   // data
   importData: (data: Partial<DataState>) => void;
   resetAll: () => void;
@@ -102,6 +105,11 @@ export const initialData: DataState = {
   activity: [],
   sentenceHistory: [],
   settings: { manualModel: null, models: [], recommended: {} },
+  preferences: {
+    onboarded: false,
+    reminder: { enabled: false, time: "19:00", days: [0, 1, 2, 3, 4, 5, 6] },
+    dailySource: "library",
+  },
 };
 
 const statusRank: Record<VocabStatus, number> = { new: 0, learning: 1, practising: 2, mastered: 3 };
@@ -324,12 +332,24 @@ export const useStore = create<DataState & Actions>()(
         }),
       setRecommended: (profile, id) => set((s) => ({ settings: { ...s.settings, recommended: { ...s.settings.recommended, [profile]: id } } })),
 
-      importData: (data) => set(() => ({ ...initialData, ...data, settings: { ...initialData.settings, ...(data.settings ?? {}) } })),
+      setPreferences: (patch) => set((s) => ({ preferences: { ...s.preferences, ...patch } })),
+
+      importData: (data) =>
+        set(() => ({
+          ...initialData,
+          ...data,
+          settings: { ...initialData.settings, ...(data.settings ?? {}) },
+          preferences: { ...initialData.preferences, ...(data.preferences ?? {}) },
+        })),
       resetAll: () => set(() => ({ ...initialData })),
     }),
     {
       name: "wordwise-data",
       version: 1,
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<DataState>;
+        return { ...current, ...p, preferences: { ...initialData.preferences, ...(p.preferences ?? {}) } };
+      },
       storage: createJSONStorage(() => pausableStorage),
       partialize: (s) => {
         const out: Partial<DataState> = {};

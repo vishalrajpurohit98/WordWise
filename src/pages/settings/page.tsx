@@ -11,6 +11,9 @@ import { useSync } from "@/lib/sync/config";
 import { AccountCard } from "./AccountCard";
 import { useAccount } from "@/lib/account";
 import { InstallCard } from "./InstallCard";
+import { AppearanceCard, DailyWordsCard } from "@/components/settings/PreferenceCards";
+import { ReminderSettings } from "@/components/settings/ReminderSettings";
+import { Bell } from "lucide-react";
 import { Badge, Button, Card, CardHeader, ConfirmDialog, Input, Label, PageHeader, Select } from "@/components/ui";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -81,7 +84,7 @@ function ConnectionCard() {
 
   return (
     <Card className="pb-5">
-      <CardHeader title="Groq connection" description="WordWise uses Groq to generate words, lessons and feedback." icon={<KeyRound className="h-5 w-5" />} />
+      <CardHeader title="AI (Groq)" description="Optional. Turns on the AI tutor, sentence checking, interview feedback and new grammar lessons." icon={<KeyRound className="h-5 w-5" />} />
       <div className="space-y-4 px-5 pt-4">
         <div className={cn("flex flex-wrap items-center gap-3 rounded-lg border p-3", configured ? "border-success/30 bg-success/5" : "border-warn/30 bg-warn/5")}>
           <span className={cn("h-2.5 w-2.5 rounded-full", configured ? "bg-success" : "bg-warn")} />
@@ -89,7 +92,7 @@ function ConnectionCard() {
             {loading ? "Checking…" : configured ? (
               <><span className="font-medium">Connected</span> <span className="text-muted">{masked ? `with key ${masked}` : ""}</span></>
             ) : (
-              <><span className="font-medium">Not connected.</span> <span className="text-muted">The app runs in limited mode with built-in content.</span></>
+              <><span className="font-medium">Not connected.</span> <span className="text-muted">Daily words, lessons, phrases and revision still work. AI features are off.</span></>
             )}
           </div>
           {configured && (
@@ -247,11 +250,17 @@ function DataCard() {
 export default function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-5">
-      <PageHeader title="AI Settings" description="Your account, Groq key, AI models, app install and data." />
+      <PageHeader title="Settings" description="Your account, daily words, reminders, AI and data." />
       <AccountCard />
+      <DailyWordsCard />
+      <Card className="pb-5">
+        <CardHeader title="Reminders" description="Get a nudge at the same time every day." icon={<Bell className="h-5 w-5" />} />
+        <div className="px-5 pt-4"><ReminderSettings /></div>
+      </Card>
       <ConnectionCard />
       <ModelsCard />
       <InstallCard />
+      <AppearanceCard />
       <DataCard />
     </div>
   );

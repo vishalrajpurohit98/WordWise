@@ -219,6 +219,18 @@ export interface ActivityEvent {
   total?: number;
 }
 
+export interface Reminder {
+  enabled: boolean;
+  time: string; // "HH:MM" 24-hour, local time
+  days: number[]; // 0 = Sunday … 6 = Saturday
+}
+
+export interface Preferences {
+  onboarded: boolean;
+  reminder: Reminder;
+  dailySource: "library" | "ai"; // where new daily words come from
+}
+
 export interface ModelInfo {
   id: string;
   ownedBy?: string;

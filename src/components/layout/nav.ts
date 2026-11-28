@@ -11,7 +11,7 @@ export const NAV = [
   { href: "/improve", label: "Improve My English", icon: PenLine },
   { href: "/revision", label: "Revision Centre", icon: RotateCcw },
   { href: "/progress", label: "My Progress", icon: BarChart3 },
-  { href: "/settings", label: "AI Settings", icon: Settings },
+  { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 export const MOBILE_PRIMARY = ["/", "/daily-word", "/tutor", "/revision"];

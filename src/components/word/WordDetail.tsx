@@ -1,6 +1,6 @@
 "use client";
 import Link from "@/lib/router/Link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Bookmark, BookmarkCheck, Briefcase, Check, CheckCircle2, Coffee, Mail, MessageCircle, Users, X } from "lucide-react";
 import type { VocabStatus, WordEntry } from "@/lib/types";
@@ -10,7 +10,6 @@ import { checkSentence } from "@/lib/ai/services";
 import { errorMessage } from "@/lib/ai/client";
 import { cn, capitalize, formatDay } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Select, Textarea } from "@/components/ui";
-import { AIRequiredNotice } from "@/components/ai/AIRequired";
 import { QuizRunner } from "./QuizRunner";
 import { SentenceResult } from "./SentenceResult";
 import { SpeakButton } from "./SpeakButton";
@@ -85,7 +84,11 @@ function WordPractice({ w }: { w: WordEntry }) {
 
   return (
     <div className="space-y-3">
-      <AIRequiredNotice feature="Sentence checking" />
+      {!configured && (
+        <p className="rounded-lg bg-subtle p-3 text-sm text-muted">
+          Write your sentence, then compare it with the examples above. Add a free Groq key in Settings to get instant AI corrections.
+        </p>
+      )}
       <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -94,7 +97,17 @@ function WordPractice({ w }: { w: WordEntry }) {
         aria-label="Your sentence"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={check} loading={loading} disabled={!configured || text.trim().split(/\s+/).length < 3}>Check my sentence</Button>
+        {configured ? (
+          <Button onClick={check} loading={loading} disabled={text.trim().split(/\s+/).length < 3}>Check my sentence</Button>
+        ) : (
+          <Button
+            variant="secondary"
+            disabled={text.trim().split(/\s+/).length < 3 || !new RegExp(w.word.split(" ")[0].slice(0, 4), "i").test(text)}
+            onClick={() => { record(w.id, text.trim(), true); setText(""); toast.success("Sentence saved to your practice"); }}
+          >
+            Save my sentence
+          </Button>
+        )}
         {!new RegExp(w.word.slice(0, 4), "i").test(text) && text.length > 10 && <span className="text-xs text-warn">Tip: include the word "{w.word}".</span>}
       </div>
       {result && <SentenceResult r={result} targetWord={w.word} />}
@@ -112,6 +125,51 @@ function WordPractice({ w }: { w: WordEntry }) {
         </details>
       )}
     </div>
+  );
+}
+
+const SECTIONS = [
+  { id: "meaning", label: "Meaning" },
+  { id: "examples", label: "Examples" },
+  { id: "situations", label: "Situations" },
+  { id: "mistakes", label: "Mistakes" },
+  { id: "practice", label: "Practise" },
+  { id: "quiz", label: "Quiz" },
+];
+
+/** Sticky chips that jump to each part of the lesson and highlight the current one. */
+function SectionNav({ hasMistakes }: { hasMistakes: boolean }) {
+  const items = SECTIONS.filter((x) => x.id !== "mistakes" || hasMistakes);
+  const [active, setActive] = useState("meaning");
+  useEffect(() => {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: "-120px 0px -60% 0px" }
+    );
+    items.forEach((x) => {
+      const el = document.getElementById(x.id);
+      if (el) obs.observe(el);
+    });
+    return () => obs.disconnect();
+  }, [hasMistakes]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <nav aria-label="Lesson sections" className="sticky top-14 z-20 -mx-4 border-b border-line bg-bg px-4 py-2 lg:-mx-1 lg:px-1">
+      <div className="flex gap-1.5 overflow-x-auto scrollbar-thin">
+        {items.map((x) => (
+          <button
+            key={x.id}
+            onClick={() => document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            aria-current={active === x.id ? "true" : undefined}
+            className={cn("shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors", active === x.id ? "bg-primary text-primary-fg" : "text-muted hover:bg-subtle hover:text-ink")}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+    </nav>
   );
 }
 
@@ -133,14 +191,14 @@ export function WordDetail({ w, onAskTutor }: { w: WordEntry; onAskTutor?: () =>
   return (
     <div className="space-y-5">
       {/* Hero */}
-      <Card className="overflow-hidden">
+      <Card id="meaning" className="scroll-mt-32 overflow-hidden">
         <div className="border-b border-line bg-accent-soft/40 px-5 pb-5 pt-6 sm:px-7">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge tone="accent">{capitalize(w.partOfSpeech)}</Badge>
             <Badge>{capitalize(w.difficulty)}</Badge>
             <Badge>{w.category}</Badge>
             <Badge tone={STATUS_TONE[w.status]}>{STATUS_LABEL[w.status]}</Badge>
-            {w.source === "starter" && <Badge tone="warn">Built-in starter word</Badge>}
+            
             <span className="text-muted">Word of {formatDay(w.presentedOn)}</span>
           </div>
           <div className="mt-4 flex items-center gap-4">
@@ -183,6 +241,8 @@ export function WordDetail({ w, onAskTutor }: { w: WordEntry; onAskTutor?: () =>
         </ol>
       </Card>
 
+      <SectionNav hasMistakes={w.commonMistakes.length > 0} />
+
       {/* When to use */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="pb-5">
@@ -196,9 +256,9 @@ export function WordDetail({ w, onAskTutor }: { w: WordEntry; onAskTutor?: () =>
       </div>
 
       {/* Examples */}
-      <section>
+      <section id="examples" className="scroll-mt-32">
         <h2 className="mb-3 text-lg font-semibold">Five practical examples</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {w.examples.map((ex) => (
             <div key={ex} className="flex items-start justify-between gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
               <p className="text-[15px] leading-relaxed">{highlight(ex, w.word)}</p>
@@ -209,10 +269,10 @@ export function WordDetail({ w, onAskTutor }: { w: WordEntry; onAskTutor?: () =>
       </section>
 
       {/* Usage contexts */}
-      <section>
+      <section id="situations" className="scroll-mt-32">
         <h2 className="mb-3 text-lg font-semibold">How to use it in different situations</h2>
         <div className="grid gap-3 md:grid-cols-2">
-          {usage.map(({ key, label, icon: Icon, items }) => (
+          {usage.filter((u) => u.items.length).map(({ key, label, icon: Icon, items }) => (
             <Card key={key} className="p-4">
               <div className="mb-2 flex items-center gap-2 text-sm font-medium"><Icon className="h-4 w-4 text-accent" /> {label}</div>
               <ul className="space-y-1.5">
@@ -232,7 +292,7 @@ export function WordDetail({ w, onAskTutor }: { w: WordEntry; onAskTutor?: () =>
 
       {/* Mistakes */}
       {w.commonMistakes.length > 0 && (
-        <section>
+        <section id="mistakes" className="scroll-mt-32">
           <h2 className="mb-3 text-lg font-semibold">Common mistakes</h2>
           <div className="space-y-2">
             {w.commonMistakes.map((m) => (
@@ -247,12 +307,12 @@ export function WordDetail({ w, onAskTutor }: { w: WordEntry; onAskTutor?: () =>
       )}
 
       {/* Practice */}
-      <Card className="pb-5">
+      <Card id="practice" className="scroll-mt-32 pb-5">
         <CardHeader title="Practise: write your own sentence" description="The AI checks grammar, explains mistakes and suggests a more natural version." />
         <div className="px-5 pt-4"><WordPractice w={w} /></div>
       </Card>
 
-      <Card className="pb-5">
+      <Card id="quiz" className="scroll-mt-32 pb-5">
         <CardHeader title="Quick quiz" description={w.quizAttempts.length ? `Best score: ${Math.max(...w.quizAttempts.map((a) => a.score))}/${w.quizAttempts[0].total}` : "Check your understanding."} />
         <div className="px-5 pt-4">
           <QuizRunner

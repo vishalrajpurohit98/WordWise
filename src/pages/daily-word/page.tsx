@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "@/lib/router";
 import Link from "@/lib/router/Link";
-import { ArrowLeft, MessageCircle, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, X } from "lucide-react";
 import { useStore } from "@/store/useStore";
 import { useTodayWord } from "@/lib/useTodayWord";
 import { openWordTutor } from "@/lib/tutor";
@@ -11,8 +11,31 @@ import { WordDetail } from "@/components/word/WordDetail";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import type { WordEntry } from "@/lib/types";
 
+/** Previous / next buttons through the words you've had, in date order. */
+function WordPager({ w }: { w: WordEntry }) {
+  const history = useStore((s) => s.dailyHistory);
+  const sorted = [...history].sort((a, b) => a.day.localeCompare(b.day));
+  const i = sorted.findIndex((h) => h.wordId === w.id);
+  if (i < 0 || sorted.length < 2) return null;
+  const prev = sorted[i - 1];
+  const next = sorted[i + 1];
+  const btn = "inline-flex h-9 items-center gap-1 rounded-lg border border-line px-3 text-sm font-medium hover:bg-subtle";
+  return (
+    <div className="mb-4 flex items-center justify-between gap-2">
+      {prev ? <Link href={`/daily-word?id=${prev.wordId}`} className={btn}><ChevronLeft className="h-4 w-4" /> Previous word</Link> : <span />}
+      <span className="text-sm text-muted">Word {i + 1} of {sorted.length}</span>
+      {next ? <Link href={i + 1 === sorted.length - 1 ? "/daily-word" : `/daily-word?id=${next.wordId}`} className={btn}>{i + 1 === sorted.length - 1 ? "Today's word" : "Next word"} <ChevronRight className="h-4 w-4" /></Link> : <span />}
+    </div>
+  );
+}
+
 function WordWithTutor({ w, backLink }: { w: WordEntry; backLink?: boolean }) {
   const router = useRouter();
+  const params = useSearchParams();
+  const section = params.get("section");
+  useEffect(() => {
+    if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+  }, [section, w.id]);
   const [convId, setConvId] = useState<string | null>(null);
   const [mobileChat, setMobileChat] = useState(false);
 
@@ -33,6 +56,7 @@ function WordWithTutor({ w, backLink }: { w: WordEntry; backLink?: boolean }) {
             <ArrowLeft className="h-4 w-4" /> Vocabulary Library
           </Link>
         )}
+        <WordPager w={w} />
         <WordDetail
           w={w}
           onAskTutor={() => {
@@ -95,12 +119,12 @@ function TodayWord() {
   return (
     <Card>
       <EmptyState
-        title={error ? "Today's word couldn't be created" : exhausted ? "All built-in words are used" : "No word yet"}
-        description={error ?? "Connect Groq in AI Settings to get a fresh, practical word every day."}
+        title={error ? "Today's word couldn't be created" : exhausted ? "You've finished the whole library!" : "No word yet"}
+        description={error ?? (exhausted ? "You've learned all 366 library words. Connect Groq in Settings to keep getting new AI-chosen words." : "")}
         action={
           <div className="flex gap-2">
             <Button onClick={retry}>Try again</Button>
-            {!configured && <Link href="/settings" className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-subtle">AI Settings</Link>}
+            {!configured && <Link href="/settings" className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-subtle">Settings</Link>}
           </div>
         }
       />

@@ -1,6 +1,6 @@
 # WordWise
 
-Learn practical English, one word a day: daily words, grammar lessons, workplace phrases, interview practice, spaced revision and an AI tutor powered by Groq.
+Learn practical English, one word a day: a built-in library of 366 practical words (a full year), grammar lessons, workplace phrases, interview practice, spaced revision, daily reminders, and an optional AI tutor powered by Groq.
 
 WordWise is a static web app. It has no server, so it hosts for free on GitHub Pages, installs like a normal app (PWA), works offline, and uses Google sign-in (Firebase) so each person's progress is private and synced across their devices.
 
@@ -22,6 +22,7 @@ Other commands:
 | `npm run build` | Builds the finished site into the `site/` folder |
 | `npm run preview` | Serves `site/` at http://localhost:4173 (to test install and offline mode) |
 | `npm run typecheck` | Checks the TypeScript code |
+| `npm run check:words` | Checks the word library for format errors and duplicates |
 
 ---
 
@@ -66,16 +67,39 @@ From now on, every push to `main` updates the site automatically. Installed copi
 
 ---
 
-## 3. Connect your Groq key (AI features)
+## 3. Daily words and reminders
 
-1. Get a free key at [console.groq.com/keys](https://console.groq.com/keys).
-2. Open WordWise, go to **AI Settings**, paste the key and click **Validate and save**.
+### A new word every day, no setup needed
 
-There's no server or secret to set up. When you're signed in, the key is saved to your own account, so it works on all your devices automatically. Without an account it's saved in that browser only. It's never included in backups. Without a key, WordWise runs in limited mode with built-in words, lessons and phrases.
+WordWise includes **366 hand-picked practical words**: one for every day of the year, easiest first. Each has a simple meaning, pronunciation, when to use it (and when not to), five examples (at work, in meetings, in emails, in daily life), synonyms, opposites, common mistakes and a quiz.
+
+- A new word appears the first time you open the app each day (it changes at midnight).
+- Words never repeat, and the order is fixed, so your phone and laptop always show the same word.
+- After all 366, or if you prefer, choose **Settings → Daily words → AI-chosen words** to let Groq pick new words.
+
+To add or edit words, change the files in `src/data/library/` (one word per line; the format is described at the top of `words1.ts`), then run `npm run check:words`.
+
+### Daily reminders
+
+Open **Settings → Reminders** (or the bell on the dashboard), switch on **Daily reminder**, and choose a time and days.
+
+- **Notifications** appear at your chosen time if you haven't learned today's word yet. Allow notifications when your browser asks.
+- Browsers can only show these while WordWise is open or running in the background. For a reminder that always arrives, even when the app is closed, use **Google Calendar** or **Apple / Outlook (.ics)** in the same card to add a repeating calendar reminder.
 
 ---
 
-## 4. Set up Google sign-in (Firebase)
+## 4. Connect your Groq key (optional AI features)
+
+Daily words, grammar lessons, phrases, quizzes and revision all work without AI. A Groq key adds the AI tutor, instant sentence correction, interview feedback, new grammar lessons and AI-chosen words.
+
+1. Get a free key at [console.groq.com/keys](https://console.groq.com/keys).
+2. Open WordWise, go to **Settings → AI (Groq)**, paste the key and click **Validate and save**.
+
+When you're signed in, the key is saved to your own account, so it works on all your devices. Without an account it's saved in that browser only. It's never included in backups.
+
+---
+
+## 5. Set up Google sign-in (Firebase)
 
 With Firebase connected, everyone signs in with their own Google account. **Each person's words, lessons, chats, progress and Groq key are stored separately**, synced across their devices, and nobody can see anyone else's data. Firebase's free **Spark plan** is enough.
 
@@ -122,7 +146,7 @@ These rules let each signed-in user read and write **only their own data** (`use
 Choose **one** of these:
 
 - **Recommended: build it into your site.** In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**. Name it `FIREBASE_CONFIG` and paste the `firebaseConfig = { … }` block as the value. Then re-run the deployment (**Actions → Deploy WordWise to GitHub Pages → Run workflow**). Everyone who opens your site sees the Google sign-in screen straight away.
-- **Or paste it in the app:** open WordWise → **AI Settings → Account and cloud sync**, paste the config and click **Save config**. This only applies to that browser, so you'd repeat it on each device.
+- **Or paste it in the app:** open WordWise → **Settings → Account and cloud sync**, paste the config and click **Save config**. This only applies to that browser, so you'd repeat it on each device.
 
 ### Step 8: Sign in
 
@@ -138,7 +162,7 @@ You can see who has signed up in the Firebase console under **Authentication →
 
 ---
 
-## 5. Install WordWise as an app (PWA)
+## 6. Install WordWise as an app (PWA)
 
 Open your GitHub Pages address (installing needs `https`, which GitHub Pages provides).
 
@@ -154,21 +178,22 @@ Note: each browser and installed app keeps its own data. Sign in with Google to 
 
 ---
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | Site shows 404 after deploying | Settings → Pages → Source must be **GitHub Actions**, and the Actions run must be green. Check the `.github` folder was uploaded. |
 | Actions run fails at `npm ci` | Make sure `package-lock.json` was uploaded. |
-| "This site isn't allowed to sign in yet" | Add your GitHub Pages domain under Authentication → Settings → Authorized domains (section 4, step 4). |
-| "Google sign-in isn't turned on" | Enable the Google provider (section 4, step 3). |
+| "This site isn't allowed to sign in yet" | Add your GitHub Pages domain under Authentication → Settings → Authorized domains (section 5, step 4). |
+| "Google sign-in isn't turned on" | Enable the Google provider (section 5, step 3). |
 | Sign-in pop-up closes or is blocked | Allow pop-ups for your site. WordWise falls back to a full-page sign-in if pop-ups are blocked. |
 | "Firebase refused access" | The Firestore rules weren't published. Repeat section 4, step 6. |
-| "No Firestore database was found" | Create the database (section 4, step 5). |
+| "No Firestore database was found" | Create the database (section 5, step 5). |
 | Sign-in screen doesn't appear after adding the GitHub secret | Re-run the deployment after adding `FIREBASE_CONFIG`, then reload the app (click **Update** if asked). |
 | No "Install app" button | Open the https GitHub Pages address (not a local file). On iPhone, use Safari. If already installed, the button is hidden. |
 | Changes don't appear after an update | Click **Update** on the notice, or close and reopen the app. |
 | "Groq's rate limit was reached" | Free Groq keys have per-minute limits. Wait a moment and try again. |
+| No reminder notification | Allow notifications for the site (browser site settings), keep WordWise open or installed, or add the calendar reminder instead. |
 
 ---
 
@@ -191,15 +216,17 @@ src/lib/namespace.ts           Keeps each account's local data separate on share
 src/lib/pwa.ts                 Install prompt and service worker registration
 src/lib/learning/              Spaced repetition, quizzes, statistics
 src/store/                     Saved learning data (Zustand + localStorage)
-src/data/                      Built-in words, grammar lessons, phrases, scenarios
+src/data/library/              The 366-word library (words1–6.ts) and its parser/quiz builder
+src/data/                      Grammar lessons, phrases, scenarios
+src/lib/reminders.ts           Reminder notifications and calendar export
 ```
 
 ## How it works
 
-- **AI:** the app calls Groq directly from the browser. It reads Groq's live model list, removes non-chat models, and picks the best model for each task (daily word, grammar, tutoring, sentence correction, quizzes). You can override the model in AI Settings. If a model is retired, another is chosen automatically.
-- **Daily word:** every word you've already seen is sent to the AI so it never repeats one.
+- **AI:** the app calls Groq directly from the browser. It reads Groq's live model list, removes non-chat models, and picks the best model for each task (daily word, grammar, tutoring, sentence correction, quizzes). You can override the model in Settings. If a model is retired, another is chosen automatically.
+- **Daily word:** comes from the built-in library in a fixed order, so it never repeats and is the same on every device. With AI-chosen words, every word you've seen is sent to the AI so it never repeats one.
 - **Revision:** after you mark a word as learned, revisions are due on day 2, 4, 7, 14 and 30. Scoring under 70% repeats that step the next day. Passing the day-30 test marks the word as Mastered.
-- **Data:** stored in the browser (localStorage), separately for each account on the device. When signed in, it's also stored in Firestore under `users/{uid}`, split into a few documents (each must stay under 1 MB). Changes upload about two seconds after you make them; if two devices changed the same area while offline, the newer change wins. Export/import a JSON backup in AI Settings; export vocabulary as CSV from the Vocabulary Library.
+- **Data:** stored in the browser (localStorage), separately for each account on the device. When signed in, it's also stored in Firestore under `users/{uid}`, split into a few documents (each must stay under 1 MB). Changes upload about two seconds after you make them; if two devices changed the same area while offline, the newer change wins. Export/import a JSON backup in Settings; export vocabulary as CSV from the Vocabulary Library.
 
 ## Testing sign-in and sync locally (developers)
 

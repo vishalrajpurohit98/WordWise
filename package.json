@@ -6,7 +6,8 @@
     "dev": "node scripts/build.mjs --dev",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "preview": "npx --yes serve@14.2.4 site -l 4173"
+    "preview": "npx --yes serve@14.2.4 site -l 4173",
+    "check:words": "node scripts/check-words.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",

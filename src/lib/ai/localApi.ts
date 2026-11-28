@@ -41,7 +41,7 @@ async function groq(path: string, key: string, init?: RequestInit) {
   if (res.ok) return res;
   let msg = "", code = "";
   try { const j = await res.json(); msg = j?.error?.message ?? ""; code = j?.error?.code ?? ""; } catch {}
-  if (res.status === 401) throw new AIError("invalid_key", "Your Groq API key was rejected. Check it in AI Settings.", 401);
+  if (res.status === 401) throw new AIError("invalid_key", "Your Groq API key was rejected. Check it in Settings.", 401);
   if (res.status === 429) {
     const ra = Number(res.headers.get("retry-after")) || 0;
     throw new AIError("rate_limited", `Groq's rate limit was reached.${ra ? ` Try again in about ${Math.ceil(ra)} seconds.` : " Wait a moment and try again."}`, 429);
@@ -102,7 +102,7 @@ async function handle(path: string, method: string, body: any, search: URLSearch
     }
 
     const key = getKey();
-    if (!key) throw new AIError("no_key", "No Groq API key is set. Add one in AI Settings.", 401);
+    if (!key) throw new AIError("no_key", "No Groq API key is set. Add one in Settings.", 401);
 
     if (path === "/api/ai/models") {
       const models = await listModels(key, search.get("refresh") === "1");

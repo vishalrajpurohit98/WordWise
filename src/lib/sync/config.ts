@@ -9,7 +9,7 @@ export const SECTIONS: Record<string, (keyof DataState)[]> = {
   interview: ["interviewSets", "interviewAttempts"],
   chats: ["conversations"],
   activity: ["activity", "sentenceHistory"],
-  settings: ["settings"],
+  settings: ["settings", "preferences"],
 };
 
 export interface FirebaseWebConfig {

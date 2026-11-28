@@ -54,7 +54,7 @@ export function ChatPanel({ conversationId, compact, className }: { conversation
   const send = async (text?: string) => {
     const content = (text ?? input).trim();
     if (!content || pending) return;
-    if (!configured) return toast.error("Connect Groq in AI Settings to chat with the tutor.");
+    if (!configured) return toast.error("Connect Groq in Settings to chat with the tutor.");
     setError(null);
     appendMessage(conversationId, { role: "user", content });
     if (!text) setInput("");

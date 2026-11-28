@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui";
 import { isActive, MOBILE_PRIMARY, NAV } from "./nav";
 import { InstallButton, SyncIndicator } from "./InstallAndSync";
 import { AccountGate, AccountMenu } from "./AccountGate";
+import { Welcome } from "./Welcome";
+import { useReminderScheduler } from "@/lib/reminders";
 
 function Logo({ collapsed }: { collapsed?: boolean }) {
   return (
@@ -60,7 +62,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(dark ? "light" : "dark")}
-      className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-ink"
+      className="hidden h-9 w-9 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-ink sm:grid"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
     >
@@ -79,10 +81,10 @@ function AIPill() {
         "hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium sm:inline-flex",
         configured ? "border-success/30 bg-success/10 text-success" : "border-warn/30 bg-warn/10 text-warn"
       )}
-      title={configured ? "AI is connected" : "AI is not connected. Some features are limited."}
+      title={configured ? "AI features are on" : "AI is off. Daily words, lessons and revision still work. Add a Groq key to turn on the tutor and feedback."}
     >
       <span className={cn("h-1.5 w-1.5 rounded-full", configured ? "bg-success" : "bg-warn")} />
-      {configured ? "AI connected" : "Limited mode"}
+      {configured ? "AI connected" : "AI off"}
     </Link>
   );
 }
@@ -143,6 +145,7 @@ function useModelBootstrap(hydrated: boolean) {
 function Shell({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
   useModelBootstrap(hydrated);
+  useReminderScheduler();
 
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -210,6 +213,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <MobileBottomNav onMore={() => setDrawer(true)} />
+      {hydrated && <Welcome />}
     </div>
   );
 }
