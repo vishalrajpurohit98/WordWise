@@ -16,7 +16,7 @@ function firebaseConfigFromEnv() {
   const raw = (process.env.FIREBASE_CONFIG || "").trim();
   if (!raw) return "";
   const body = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)
-    .replace(/\/\/.*$/gm, "")
+    .replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\/.*$|\/\*[\s\S]*?\*\//gm, (_m, str) => str ?? "") // remove comments, but not "//" inside a value such as a URL
     .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')
     .replace(/'([^']*)'/g, '"$1"')
     .replace(/,\s*}/g, "}");

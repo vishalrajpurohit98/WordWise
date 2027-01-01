@@ -4,6 +4,7 @@ import { installBrowserApi } from "@/lib/ai/localApi";
 import { initPWA } from "@/lib/pwa";
 import { bootAccount } from "@/lib/account";
 import { usePathname } from "@/lib/router";
+import { useDayKey } from "@/lib/useDayKey";
 import { AppShell } from "@/components/layout/AppShell";
 import Dashboard from "@/pages/page";
 import DailyWord from "@/pages/daily-word/page";
@@ -40,6 +41,7 @@ const ROUTES: Record<string, () => JSX.Element> = {
 
 function Router() {
   const path = usePathname();
+  useDayKey(); // re-render the current screen when the date changes (streaks, due revisions, today's word)
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);

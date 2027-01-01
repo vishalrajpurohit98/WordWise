@@ -69,14 +69,17 @@ function buildQuiz(r: Raw, all: Raw[]): QuizQuestion[] {
   const rnd = seeded(r.word);
   const q: QuizQuestion[] = [];
   const mk = (question: string, correct: string, wrong: string[], explanation: string) => {
-    const options = pick([correct, ...wrong.slice(0, 3)], 4, rnd);
+    // Drop repeated options (two words can share a synonym) and anything equal to the answer.
+    const seen = new Set([correct.toLowerCase()]);
+    const distinct = wrong.filter((w) => w && !seen.has(w.toLowerCase()) && !!seen.add(w.toLowerCase()));
+    const options = pick([correct, ...distinct.slice(0, 3)], 4, rnd);
     q.push({ id: `lib-${r.word}-${q.length}`, question, options, answerIndex: options.indexOf(correct), explanation });
   };
   const samePos = all.filter((o) => o.word !== r.word && mainPos(o.pos) === mainPos(r.pos));
   const pool = samePos.length >= 3 ? samePos : all.filter((o) => o.word !== r.word);
 
   // 1. Meaning
-  mk(`What does "${r.word}" mean?`, r.meaning, pick(pool, 3, rnd).map((o) => o.meaning), `"${r.word}" means: ${r.meaning}`);
+  mk(`What does "${r.word}" mean?`, r.meaning, pick(pool, 8, rnd).map((o) => o.meaning), `"${r.word}" means: ${r.meaning}`);
 
   // 2. Fill in the blank (two different example sentences)
   const first = r.word.split(" ")[0];
@@ -85,14 +88,14 @@ function buildQuiz(r: Raw, all: Raw[]): QuizQuestion[] {
   const usable = r.sentences.filter((s) => re.test(s));
   for (const s of pick(usable, 2, rnd)) {
     const answer = s.match(re)![0];
-    const others = pick(pool, 3, rnd).map((o) => o.word);
+    const others = pick(pool, 8, rnd).map((o) => o.word);
     mk(`Choose the word that fits: "${s.replace(re, "_____")}"`, answer, others, `The full sentence is: "${s}"`);
   }
 
   // 3. Closest meaning
   if (r.synonyms.length) {
     const syn = r.synonyms[0];
-    const wrong = pick(pool.filter((o) => o.synonyms.length && !r.synonyms.includes(o.synonyms[0])), 3, rnd).map((o) => o.synonyms[0]);
+    const wrong = pick(pool.filter((o) => o.synonyms.length && !r.synonyms.includes(o.synonyms[0])), 8, rnd).map((o) => o.synonyms[0]);
     mk(`Which is closest in meaning to "${r.word}"?`, syn, wrong, `"${syn}" is a synonym of "${r.word}". Others: ${r.synonyms.slice(1).join(", ") || "none"}.`);
   }
   return q;

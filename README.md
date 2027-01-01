@@ -22,7 +22,7 @@ Other commands:
 | `npm run build` | Builds the finished site into the `site/` folder |
 | `npm run preview` | Serves `site/` at http://localhost:4173 (to test install and offline mode) |
 | `npm run typecheck` | Checks the TypeScript code |
-| `npm run check:words` | Checks the word library for format errors and duplicates |
+| `npm run check:words` | Checks the word library for format errors and duplicates, and every built-in quiz question |
 
 ---
 
@@ -34,7 +34,7 @@ The repository already contains `.github/workflows/deploy.yml`. Every time you p
 
 1. Sign in at [github.com](https://github.com) and click **New repository**.
 2. Name it, for example `wordwise`. Choose **Public** (GitHub Pages is free for public repositories).
-3. Don't add a README, .gitignore or licence (the project already has them). Click **Create repository**.
+3. Don't add a README or .gitignore (the project already has them). Click **Create repository**.
 
 ### Step 2: Upload the code
 
@@ -202,7 +202,7 @@ Note: each browser and installed app keeps its own data. Sign in with Google to 
 | "This site isn't allowed to sign in yet" | Add your GitHub Pages domain under Authentication → Settings → Authorized domains (section 5, step 4). |
 | "Google sign-in isn't turned on" | Enable the Google provider (section 5, step 3). |
 | Sign-in pop-up closes or is blocked | Allow pop-ups for your site. WordWise falls back to a full-page sign-in if pop-ups are blocked. |
-| "Firebase refused access" | The Firestore rules weren't published. Repeat section 4, step 6. |
+| "Firebase refused access" | The Firestore rules weren't published. Repeat section 5, step 6. |
 | "No Firestore database was found" | Create the database (section 5, step 5). |
 | Sign-in screen doesn't appear after adding the GitHub secret | Re-run the deployment after adding `FIREBASE_CONFIG`, then reload the app (click **Update** if asked). |
 | No "Install app" button | Open the https GitHub Pages address (not a local file). On iPhone, use Safari. If already installed, the button is hidden. |

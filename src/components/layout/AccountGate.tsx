@@ -67,16 +67,31 @@ function ImportDialog() {
 export function SignOutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [remove, setRemove] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [unsynced, setUnsynced] = useState(false);
+  const close = () => { setUnsynced(false); onClose(); };
+  const run = async (force = false) => {
+    setBusy(true);
+    const done = await signOutAccount(remove, force);
+    setBusy(false);
+    if (done) close();
+    else setUnsynced(true); // the latest changes aren't in the account yet: don't delete them silently
+  };
   return (
-    <Dialog open={open} onClose={onClose} title="Sign out of WordWise?">
+    <Dialog open={open} onClose={close} title="Sign out of WordWise?">
       <p className="text-sm text-muted">Your progress is saved in your account. Sign in again on any device to continue.</p>
       <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 text-sm">
-        <input type="checkbox" checked={remove} onChange={(e) => setRemove(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]" />
+        <input type="checkbox" checked={remove} onChange={(e) => { setRemove(e.target.checked); setUnsynced(false); }} className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]" />
         <span><span className="font-medium">Also remove my data from this browser</span><span className="block text-xs text-muted">Recommended on shared or public computers.</span></span>
       </label>
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button loading={busy} onClick={async () => { setBusy(true); await signOutAccount(remove); setBusy(false); onClose(); }}>Sign out</Button>
+      {unsynced && (
+        <p role="alert" className="mt-3 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
+          Your latest changes couldn't be uploaded to your account, so nothing was removed. Connect to the internet and try again. If you sign out and remove the data now, those changes will be lost.
+        </p>
+      )}
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" onClick={close}>Cancel</Button>
+        {unsynced && <Button variant="ghost" className="text-danger hover:text-danger" disabled={busy} onClick={() => run(true)}>Sign out and lose changes</Button>}
+        <Button loading={busy} onClick={() => run()}>{unsynced ? "Try again" : "Sign out"}</Button>
       </div>
     </Dialog>
   );

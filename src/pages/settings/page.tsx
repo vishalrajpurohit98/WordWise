@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Database, Download, Eye, EyeOff, KeyRound, RefreshCw, Trash2, Upload, Zap } from "lucide-react";
 import { useAIStatus } from "@/store/aiStatus";
-import { getExportData, initialData, useStore, type DataState } from "@/store/useStore";
+import { getExportData, sanitizeData, useStore, type DataState } from "@/store/useStore";
 import { PROFILE_INFO } from "@/lib/ai/modelSelection";
 import type { AIProfile, ModelInfo } from "@/lib/types";
 import { cn, downloadFile } from "@/lib/utils";
@@ -213,10 +213,9 @@ function DataCard() {
     try {
       const j = JSON.parse(await f.text());
       const data = j?.app === "wordwise" ? j.data : j;
-      if (!data || typeof data !== "object" || !("words" in data)) throw new Error();
-      const clean: Partial<DataState> = {};
-      (Object.keys(initialData) as (keyof DataState)[]).forEach((k) => { if (k in data) (clean as Record<string, unknown>)[k] = data[k]; });
-      setPending(clean);
+      if (!data || typeof data !== "object" || Array.isArray(data) || !data.words || typeof data.words !== "object" || Array.isArray(data.words)) throw new Error();
+      // Keep only well-formed entries, so a damaged or hand-edited file can't break the app.
+      setPending(sanitizeData(data));
     } catch {
       toast.error("That file isn't a WordWise backup.");
     } finally {

@@ -16,7 +16,7 @@ interface CallOptions {
   json?: boolean;
 }
 
-/** All AI requests go through our own API route. The browser never sees the Groq key. */
+/** All AI requests go through the in-browser handlers in localApi.ts, which call Groq with the key saved on this device. */
 export async function callAI(profile: AIProfile, messages: Msg[], opts: CallOptions = {}): Promise<string> {
   const { settings, setRecommended } = useStore.getState();
   const model = settings.manualModel || settings.recommended[profile] || null;
