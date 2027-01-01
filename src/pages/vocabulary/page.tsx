@@ -59,7 +59,7 @@ export default function VocabularyPage() {
   return (
     <div>
       <PageHeader
-        title="Vocabulary Library"
+        title="My words"
         description="Every word you've studied. Search, filter and update your progress."
         action={<Button variant="secondary" onClick={exportCSV} disabled={!all.length}><Download className="h-4 w-4" /> Export CSV</Button>}
       />
@@ -84,6 +84,7 @@ export default function VocabularyPage() {
           <option value="beginner">Beginner</option>
           <option value="intermediate">Intermediate</option>
           <option value="upper-intermediate">Upper-intermediate</option>
+          <option value="advanced">Advanced</option>
         </Select>
         <Select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category">
           <option value="all">All categories</option>

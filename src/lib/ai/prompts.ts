@@ -30,12 +30,12 @@ export function dailyWordPrompt(exclude: string[]) {
   return `Choose ONE English word to teach today.
 
 Selection rules:
-- Very useful in everyday conversation AND professional communication (meetings, emails, discussions).
-- Easy-to-intermediate level. No academic, literary, rare or showy words.
-- Usable in many situations. Good examples of the kind of word: clarify, confirm, relevant, appreciate, suggest, concern, proceed, mention, approach, resolve, consider, acknowledge, arrange, expect, prioritise, share, update, ensure, avoid, assist, review, require, recommend, aware, available, flexible, efficient, feedback, deadline, schedule.
+- Advanced workplace English (upper-intermediate to advanced): a word a fluent professional uses in meetings, emails and reports, but that a learner who already knows everyday business English may not use confidently.
+- Not a basic word (no clarify, confirm, relevant, deadline, feedback), and not a literary, archaic or showy word either. It must be genuinely useful at work.
+- Good examples of the kind of word: mitigate, leverage, contingent, scrutinise, caveat, stipulate, reconcile, exacerbate, pragmatic, stringent, discrepancy, ramification, prerequisite, concede, substantiate, notwithstanding, attrition, impasse.
 - Do NOT choose any of these already-learned words (or their simple forms): ${exclude.length ? exclude.join(", ") : "none yet"}.
 
-Write every explanation in simple English for a learner with basic English.
+Write every explanation in clear, plain English.
 
 ${JSON_RULES}
 Shape:
@@ -44,7 +44,7 @@ Shape:
   "pronunciation": string (simple respelling with stress in capitals, e.g. "KLAIR-uh-fy", plus IPA in slashes),
   "partOfSpeech": string,
   "meaning": string (one short, simple sentence),
-  "difficulty": "beginner" | "intermediate" | "upper-intermediate",
+  "difficulty": "upper-intermediate" | "advanced",
   "category": string (e.g. "Meetings & discussions", "Emails", "Feelings & opinions", "Planning & time", "Problem solving"),
   "whyUseful": string (1-2 sentences),
   "whenToUse": [3 strings],

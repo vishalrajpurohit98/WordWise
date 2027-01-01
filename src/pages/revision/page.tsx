@@ -167,7 +167,7 @@ export default function RevisionPage() {
 
   return (
     <div>
-      <PageHeader title="Revision Centre" description="Spaced repetition: revise each word on day 2, 4, 7, 14 and 30 after learning it. Pass every stage to master the word." />
+      <PageHeader title="Revision" description="Spaced repetition: revise each word on day 2, 4, 7, 14 and 30 after learning it. Pass every stage to master the word." />
 
       {weak.length > 0 && (
         <Card className="mb-5 border-warn/40 p-4">

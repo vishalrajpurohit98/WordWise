@@ -39,7 +39,7 @@ export default function ImprovePage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Improve My English" description="Write any sentence. Get a corrected version, a more natural one, a more professional one, and a clear explanation." />
+      <PageHeader title="Fix a sentence" description="Write any sentence. Get a corrected version, a more natural one, a more professional one, and a clear explanation." />
       <AIRequiredNotice feature="Improve My English" className="mb-4" />
       <Card className="p-5">
         <Textarea

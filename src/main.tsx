@@ -15,6 +15,7 @@ import Phrases from "@/pages/phrases/page";
 import Tutor from "@/pages/tutor/page";
 import Improve from "@/pages/improve/page";
 import Revision from "@/pages/revision/page";
+import Sort from "@/pages/sort/page";
 import Progress from "@/pages/progress/page";
 import Settings from "@/pages/settings/page";
 
@@ -32,6 +33,7 @@ const ROUTES: Record<string, () => JSX.Element> = {
   "/tutor": Tutor,
   "/improve": Improve,
   "/revision": Revision,
+  "/sort": Sort,
   "/progress": Progress,
   "/settings": Settings,
 };

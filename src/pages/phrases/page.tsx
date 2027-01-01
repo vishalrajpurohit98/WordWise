@@ -119,7 +119,7 @@ export default function PhrasesPage() {
   return (
     <div>
       <PageHeader
-        title="Professional Phrases"
+        title="Phrases"
         description="Ready-to-use workplace English, each in formal, neutral and casual versions."
         action={configured && <Button variant="secondary" onClick={more} loading={loading}><Wand2 className="h-4 w-4" /> More phrases with AI</Button>}
       />

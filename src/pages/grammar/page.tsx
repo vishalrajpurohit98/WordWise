@@ -47,7 +47,7 @@ export default function GrammarPage() {
   return (
     <div>
       <PageHeader
-        title="Grammar School"
+        title="Grammar"
         description="Short lessons in simple English, each with examples, a memory trick and a quiz."
         action={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Add a topic</Button>}
       />

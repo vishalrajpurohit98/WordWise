@@ -16,8 +16,8 @@ export function getTodayWord(): WordEntry | null {
 
 /**
  * Ensures today has a word. By default it comes from the built-in 366-word library
- * (no AI needed, same word on every device). If the person chose AI words and Groq is
- * connected, the AI picks one instead. Words never repeat.
+ * (no AI needed). If the person chose AI words and Groq is connected, the AI picks one
+ * instead. Words never repeat, and words marked "I know this" are never chosen.
  */
 export function ensureTodayWord(aiConfigured: boolean): Promise<WordEntry | null> {
   const existing = getTodayWord();
@@ -27,9 +27,9 @@ export function ensureTodayWord(aiConfigured: boolean): Promise<WordEntry | null
 
   const promise = (async () => {
     const state = useStore.getState();
-    const known = new Set(Object.values(state.words).map((w) => w.word.toLowerCase()));
+    const known = new Set([...Object.values(state.words).map((w) => w.word.toLowerCase()), ...state.knownWords]);
     const fromLibrary = () => {
-      const next = nextLibraryWord(known);
+      const next = nextLibraryWord(known, state.queuedWords);
       return next ? useStore.getState().addDailyWord(next, "starter") : null;
     };
     const fromAI = async () => {
