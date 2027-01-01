@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Bot, Check, Copy, RotateCcw, SendHorizontal, Trash2, User } from "lucide-react";

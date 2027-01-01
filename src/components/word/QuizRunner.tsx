@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import type { QuizQuestion } from "@/lib/types";

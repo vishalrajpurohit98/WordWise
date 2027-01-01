@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useRef, useState } from "react";
 import { LogIn, LogOut, Settings, UserRound } from "lucide-react";
 import Link from "@/lib/router/Link";

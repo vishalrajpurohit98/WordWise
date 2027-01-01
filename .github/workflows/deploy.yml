@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:words
+      - run: npm test
       - run: npm run build
         env:
           # Optional: paste your firebaseConfig as a repository secret named FIREBASE_CONFIG

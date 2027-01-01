@@ -1,12 +1,13 @@
-"use client";
 import Link from "@/lib/router/Link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ArrowRight, Bell, BookOpen, Brain, Check, Flame, GraduationCap, MessageCircle, MessagesSquare, PenLine, RotateCcw, Trophy } from "lucide-react";
 import { useStore } from "@/store/useStore";
 import { useTodayWord } from "@/lib/useTodayWord";
-import { activeDays, currentStreak, didToday, quizAccuracy } from "@/lib/learning/stats";
-import { dueState } from "@/lib/learning/revision";
+import { activeDays, currentStreak, longestStreak, quizAccuracy } from "@/lib/learning/stats";
+import { useTotals } from "@/lib/learning/useTotals";
+import { goalStatus, streakTarget } from "@/lib/learning/goals";
+import { WeekGlance, WeeklyRecapDialog } from "@/components/progress/WeeklySummary";
 import { allTopics, getLesson } from "@/lib/grammar";
 import { describeDays, formatTime } from "@/lib/reminders";
 import { useAIStatus } from "@/store/aiStatus";
@@ -22,7 +23,7 @@ function greeting() {
 
 /** Monday-to-Sunday strip showing which days this week had learning activity. */
 function WeekStrip() {
-  const activity = useStore((s) => s.activity);
+  const activity = useTotals();
   const days = activeDays(activity);
   const today = dayKey();
   const offset = (new Date().getDay() + 6) % 7; // days since Monday
@@ -64,7 +65,7 @@ interface Step {
 export default function Dashboard() {
   const { word, loading, error, exhausted, retry } = useTodayWord();
   const { configured } = useAIStatus();
-  const activity = useStore((s) => s.activity);
+  const activity = useTotals();
   const words = useStore((s) => s.words);
   const history = useStore((s) => s.dailyHistory);
   const revisions = useStore((s) => s.revisions);
@@ -76,25 +77,30 @@ export default function Dashboard() {
   const [reminderOpen, setReminderOpen] = useState(false);
 
   const streak = currentStreak(activity);
+  const best = longestStreak(activity);
+  const target = streakTarget(streak);
+  const goal = goalStatus(activity, revisions);
   const all = Object.values(words);
   const learned = all.filter((w) => w.status !== "new").length;
   const mastered = all.filter((w) => w.status === "mastered").length;
-  const due = Object.values(revisions).filter((r) => ["today", "overdue"].includes(dueState(r)));
   const acc = quizAccuracy(activity);
   const dayNumber = word ? [...history].sort((a, b) => a.day.localeCompare(b.day)).findIndex((h) => h.wordId === word.id) + 1 : 0;
 
   // Next grammar lesson: first unfinished topic that can be opened right now.
   const nextTopic = allTopics(customTopics).find((t) => !grammarProgress[t.id]?.completed && (configured || getLesson(t.id, savedLessons)));
 
-  const practisedToday = didToday(activity, ["quiz", "word_practice", "sentence_check"]);
+  // The daily goal: one word, one sentence, one revision.
   const steps: Step[] = [
-    { title: "Learn today's word", detail: word ? `"${word.word}"` : "Your word for today", done: !!word?.learnedAt, href: "/daily-word", action: word?.learnedAt ? "Review" : "Start", icon: BookOpen },
-    { title: "Practise", detail: "Write a sentence or take the quiz", done: practisedToday, href: "/daily-word?section=practice", action: "Practise", icon: PenLine },
-    due.length
-      ? { title: `Revise ${due.length} ${due.length === 1 ? "word" : "words"}`, detail: "Spaced revision keeps words in memory", done: false, href: "/revision", action: "Revise", icon: RotateCcw }
-      : nextTopic
-        ? { title: "Grammar lesson", detail: nextTopic.title, done: didToday(activity, ["grammar_completed", "revision"]), href: `/grammar/${nextTopic.id}`, action: "Open", icon: GraduationCap }
-        : { title: "Revision", detail: "Nothing due today", done: true, href: "/revision", action: "Open", icon: RotateCcw },
+    { title: "Learn one word", detail: word ? `Today's word: "${word.word}"` : "Your word for today", done: goal.word, href: "/daily-word", action: word?.learnedAt ? "Review" : "Start", icon: BookOpen },
+    { title: "Write one sentence", detail: word ? `Use "${word.word}" in a sentence of your own` : "Write a sentence of your own", done: goal.sentence, href: "/daily-word?section=practice", action: "Write", icon: PenLine },
+    {
+      title: "Do one revision",
+      detail: goal.revisionsDue ? `${goal.revisionsDue} ${goal.revisionsDue === 1 ? "word is" : "words are"} ${goal.revisedToday ? "still " : ""}waiting` : goal.revisedToday ? "Done for today" : "Nothing is due today",
+      done: goal.revision,
+      href: "/revision",
+      action: "Revise",
+      icon: RotateCcw,
+    },
   ];
   const doneCount = steps.filter((s) => s.done).length;
   const complete = doneCount === steps.length;
@@ -105,7 +111,7 @@ export default function Dashboard() {
     const key = `ww-celebrated-${dayKey()}`;
     if (complete && word && !localStorage.getItem(key)) {
       localStorage.setItem(key, "1");
-      toast.success("Today's session is complete. Great work!");
+      toast.success("Daily goal complete: one word, one sentence, one revision. Great work!");
     }
   }, [complete, word]);
 
@@ -117,18 +123,25 @@ export default function Dashboard() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm text-muted">{today}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{greeting()}{complete ? ". You're done for today." : ". Ready for today's word?"}</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{greeting()}{complete ? ". You've met today's goal." : ". Ready for today's word?"}</h1>
         </div>
-        <div className="flex items-end gap-4">
-          <div className="flex items-center gap-1.5 pb-1 text-sm" title="Days in a row with learning activity">
-            <Flame className={cn("h-5 w-5", streak ? "text-warn" : "text-muted")} aria-hidden />
-            <span><span className="font-semibold">{streak}</span> day{streak === 1 ? "" : "s"}</span>
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <div className="min-w-[9.5rem] pb-0.5" title={`Days in a row with learning activity. Your longest streak is ${best} ${best === 1 ? "day" : "days"}.`}>
+            <div className="flex items-center gap-1.5 text-sm">
+              <Flame className={cn("h-5 w-5", streak ? "text-warn" : "text-muted")} aria-hidden />
+              <span><span className="font-semibold">{streak}</span> day{streak === 1 ? "" : "s"} in a row</span>
+            </div>
+            {/* Streak target: the next milestone to aim for */}
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-label={`Progress to a ${target.target}-day streak`} aria-valuemin={target.previous} aria-valuemax={target.target} aria-valuenow={streak}>
+              <div className="h-full rounded-full bg-warn transition-all" style={{ width: `${Math.round(target.progress * 100)}%` }} />
+            </div>
+            <p className="mt-1 text-xs text-muted">Target: {target.target} days. {target.remaining} to go.</p>
           </div>
           <WeekStrip />
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
         {/* Today's word */}
         <Card className="overflow-hidden">
           {loading && !word ? (
@@ -183,7 +196,10 @@ export default function Dashboard() {
         {/* Today's session */}
         <Card className="flex flex-col p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Today's session</h2>
+            <div>
+              <h2 className="font-semibold">Today's goal</h2>
+              <p className="text-xs text-muted">One word, one sentence, one revision</p>
+            </div>
             <span className="text-sm text-muted">{doneCount} of {steps.length} done</span>
           </div>
           <div className="mt-3 flex gap-1.5" aria-hidden>
@@ -192,7 +208,7 @@ export default function Dashboard() {
           {complete ? (
             <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-lg bg-success/10 p-5 text-center">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-success text-white"><Check className="h-5 w-5" /></span>
-              <p className="mt-3 font-semibold">Session complete</p>
+              <p className="mt-3 font-semibold">Goal complete</p>
               <p className="mt-1 text-sm text-muted">Come back tomorrow for a new word{reminder.enabled ? ` at ${formatTime(reminder.time)}` : ""}.</p>
             </div>
           ) : (
@@ -213,6 +229,12 @@ export default function Dashboard() {
               ))}
             </ol>
           )}
+          {nextTopic && (
+            <Link href={`/grammar/${nextTopic.id}`} className="mt-3 flex items-center gap-2 rounded-lg px-1 py-1 text-sm text-muted hover:text-ink">
+              <GraduationCap className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 truncate">Extra: grammar lesson, <span className="font-medium text-ink">{nextTopic.title}</span></span>
+            </Link>
+          )}
           {/* Reminder */}
           <button onClick={() => setReminderOpen(true)} className="mt-4 flex items-center gap-2 rounded-lg px-1 py-1 text-left text-sm text-muted hover:text-ink">
             <Bell className="h-4 w-4 shrink-0" />
@@ -220,6 +242,8 @@ export default function Dashboard() {
           </button>
         </Card>
       </div>
+
+      <WeekGlance />
 
       {/* Progress */}
       <section aria-label="Your progress" className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -257,6 +281,7 @@ export default function Dashboard() {
       <Dialog open={reminderOpen} onClose={() => setReminderOpen(false)} title="Daily reminder">
         <ReminderSettings />
       </Dialog>
+      <WeeklyRecapDialog />
     </div>
   );
 }

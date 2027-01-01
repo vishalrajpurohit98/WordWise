@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BellRing, CalendarPlus, Download } from "lucide-react";

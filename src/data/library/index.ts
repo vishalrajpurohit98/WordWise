@@ -1,5 +1,6 @@
 /**
- * The built-in word library: 366 advanced workplace words, one for each day of the year.
+ * The built-in word library: 1,000 workplace words, one for each day (enough for nearly three years).
+ * The first 366 are the original advanced set; words7 onwards add everyday professional vocabulary.
  * Compact entries are expanded here into full lessons, with quizzes generated from the
  * word's own content.
  */
@@ -10,6 +11,16 @@ import w3 from "./words3";
 import w4 from "./words4";
 import w5 from "./words5";
 import w6 from "./words6";
+import w7 from "./words7";
+import w8 from "./words8";
+import w9 from "./words9";
+import w10 from "./words10";
+import w11 from "./words11";
+import w12 from "./words12";
+import w13 from "./words13";
+import w14 from "./words14";
+import w15 from "./words15";
+import w16 from "./words16";
 
 export const CATEGORY_NAMES: Record<string, string> = {
   M: "Meetings & discussions",
@@ -120,14 +131,21 @@ function toContent(r: Raw, all: Raw[]): WordContent {
     alternatives: [],
     commonMistakes: r.mistake ? [r.mistake] : [],
     opposites: r.opposites,
-    quiz: buildQuiz(r, all),
+    quiz: [], // replaced below by a quiz that is built the first time it's needed
   };
 }
 
-const raw = [w1, w2, w3, w4, w5, w6].flatMap(parse);
+/** Building 1,000 quizzes up front would slow the app's start, so each is made on first use. */
+function withLazyQuiz(content: WordContent, r: Raw, all: Raw[]): WordContent {
+  let quiz: QuizQuestion[] | null = null;
+  Object.defineProperty(content, "quiz", { enumerable: true, configurable: true, get: () => (quiz ??= buildQuiz(r, all)) });
+  return content;
+}
+
+const raw = [w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16].flatMap(parse);
 
 /** All built-in words in learning order (one per day). */
-export const WORD_LIBRARY: WordContent[] = raw.map((r) => toContent(r, raw));
+export const WORD_LIBRARY: WordContent[] = raw.map((r) => withLazyQuiz(toContent(r, raw), r, raw));
 
 /**
  * The next word to teach. `known` holds every word already studied or marked as known.

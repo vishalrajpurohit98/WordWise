@@ -1,6 +1,6 @@
 # WordWise
 
-Learn practical English, one word a day: a built-in library of 366 advanced workplace words (a full year), grammar lessons, workplace phrases, interview practice, spaced revision, daily reminders, and an optional AI tutor powered by Groq.
+Learn practical English, one word a day: a built-in library of 1,000 workplace words (nearly three years of daily words), grammar lessons, workplace phrases, interview practice, spaced revision, daily reminders, and an optional AI tutor powered by Groq.
 
 WordWise is a static web app. It has no server, so it hosts for free on GitHub Pages, installs like a normal app (PWA), works offline, and uses Google sign-in (Firebase) so each person's progress is private and synced across their devices.
 
@@ -22,6 +22,7 @@ Other commands:
 | `npm run build` | Builds the finished site into the `site/` folder |
 | `npm run preview` | Serves `site/` at http://localhost:4173 (to test install and offline mode) |
 | `npm run typecheck` | Checks the TypeScript code |
+| `npm test` | Runs the automated tests (sync, accounts, goals, revision, history limits, the word library, Groq calls) |
 | `npm run check:words` | Checks the word library for format errors and duplicates, and every built-in quiz question |
 
 ---
@@ -71,14 +72,20 @@ From now on, every push to `main` updates the site automatically. Installed copi
 
 ### A new word every day, no setup needed
 
-WordWise includes **366 advanced workplace words** (mitigate, contingent, caveat, reconcile, notwithstanding…): one for every day of the year. Each has a plain meaning, pronunciation, when to use it (and when not to), five examples (at work, in meetings, in emails, in daily life), synonyms, opposites, common mistakes and a quiz.
+WordWise includes **1,000 workplace words**: enough for nearly three years of daily words. The first 366 are advanced (mitigate, contingent, caveat, reconcile, notwithstanding…); the rest cover everyday professional English for meetings, planning, problem solving, people, customers, money, technology and writing. Each has a plain meaning, pronunciation, when to use it (and when not to), five examples (at work, in meetings, in emails, in daily life), synonyms, opposites, common mistakes and a quiz.
 
 - A new word appears the first time you open the app each day (it changes at midnight).
 - Words never repeat.
 - **Already know a word?** Tap **I know this word** on today's word and you get a different one straight away. To clear many at once, open **Words → Sort new words** and answer *I know it* or *Teach me* for each word (keys: K, L, and Z to undo). Known words are never given as a daily word; the ones you chose to learn are taught first. A word marked by mistake can be brought back from the same screen.
-- After all 366, or if you prefer, choose **Settings → Daily words → AI-chosen words** to let Groq pick new words.
+- After all 1,000, or if you prefer, choose **Settings → Daily words → AI-chosen words** to let Groq pick new words.
 
 To add or edit words, change the files in `src/data/library/` (one word per line; the format is described at the top of `words1.ts`), then run `npm run check:words`.
+
+### Daily goal, streak target and weekly summary
+
+- **Daily goal:** one word, one sentence, one revision. The dashboard shows the three parts and ticks them off. If no revision is due that day, that part is already done. Writing a sentence with the day's word, fixing a sentence in **Fix a sentence**, or answering an interview question all count as the sentence.
+- **Streak target:** next to the streak you see the next milestone to aim for (3, 7, 14, 30, 60, 100 days and so on) and how many days are left.
+- **Weekly summary:** the dashboard shows the week so far, and **Me → Progress** compares it with last week (days the goal was met, days studied, words, revisions, sentences, quiz accuracy). The first time you open the app in a new week, a short recap of last week appears.
 
 ### Five sections
 
@@ -224,14 +231,16 @@ scripts/sw-template.js         Service worker (offline app shell, update flow)
 src/main.tsx                   App entry and routes
 src/pages/                     One folder per screen
 src/components/                Layout, UI kit, word, chat and grammar components
-src/lib/ai/                    Groq calls, central tutor prompt, model selection
+src/lib/ai/                    Groq calls (groq.ts), central tutor prompt, model selection
 src/lib/account.ts             Google sign-in flow and switching to each user's data
 src/lib/sync/                  Firebase auth + per-user Firestore sync (loaded only when configured)
 src/lib/namespace.ts           Keeps each account's local data separate on shared devices
 src/lib/pwa.ts                 Install prompt and service worker registration
-src/lib/learning/              Spaced repetition, quizzes, statistics
+src/lib/learning/              Spaced repetition, quizzes, statistics, daily goal, weekly summary
+src/lib/chatArchive.ts         Moves old chats to the on-device archive
+tests/                         Automated tests (npm test)
 src/store/                     Saved learning data (Zustand + localStorage)
-src/data/library/              The 366-word library (words1–6.ts) and its parser/quiz builder
+src/data/library/              The 1,000-word library (words1–16.ts) and its parser/quiz builder
 src/data/                      Grammar lessons, phrases, scenarios
 src/lib/reminders.ts           Reminder notifications and calendar export
 ```
@@ -241,7 +250,15 @@ src/lib/reminders.ts           Reminder notifications and calendar export
 - **AI:** the app calls Groq directly from the browser. It reads Groq's live model list, removes non-chat models, and picks the best model for each task (daily word, grammar, tutoring, sentence correction, quizzes). You can override the model in Settings. If a model is retired, another is chosen automatically.
 - **Daily word:** comes from the built-in library in a fixed order, so it never repeats and is the same on every device. With AI-chosen words, every word you've seen is sent to the AI so it never repeats one.
 - **Revision:** after you mark a word as learned, revisions are due on day 2, 4, 7, 14 and 30. Scoring under 70% repeats that step the next day. Passing the day-30 test marks the word as Mastered.
-- **Data:** stored in the browser (localStorage), separately for each account on the device. When signed in, it's also stored in Firestore under `users/{uid}`, split into a few documents (each must stay under 1 MB). Changes upload about two seconds after you make them; if two devices changed the same area while offline, the newer change wins. Export/import a JSON backup in Settings; export vocabulary as CSV from the Vocabulary Library.
+- **Data:** stored in the browser (localStorage), separately for each account on the device. To keep it small, activity older than about two months is kept as daily totals (streaks, counts and charts are unchanged), and chats not used for two months move to an **Archived** list in the tutor. The archive stays on that device (it is included in backups but not synced); open an archived chat to bring it back. When signed in, it's also stored in Firestore under `users/{uid}`, split into a few documents (each must stay under 1 MB). Changes upload about two seconds after you make them; if two devices changed the same area while offline, the newer change wins. Export/import a JSON backup in Settings; export vocabulary as CSV from the Vocabulary Library.
+
+## Security policy
+
+The built page includes a Content-Security-Policy: it only runs WordWise's own scripts and only connects to Groq, Google sign-in, Firestore and Google Fonts. This protects the Groq key saved in the browser. If you serve sign-in from a custom domain (an `authDomain` that doesn't end in `firebaseapp.com` or `web.app`), set it in the `FIREBASE_CONFIG` secret so the build can allow it. To build without the policy while investigating a problem, run `CSP=off npm run build`.
+
+## Tests
+
+`npm test` runs the automated tests in `tests/` (they use an in-memory stand-in for Firebase, so no account or network is needed). The deployment workflow runs the type check, the word check and the tests before every build.
 
 ## Testing sign-in and sync locally (developers)
 

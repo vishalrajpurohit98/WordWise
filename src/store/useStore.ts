@@ -1,15 +1,16 @@
-"use client";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { toast } from "sonner";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import type {
   ActivityEvent,
+  ActivitySummary,
   ActivityType,
   AIProfile,
   AISettings,
   ChatMessage,
   Conversation,
+  DayTotals,
   GrammarLesson,
   GrammarProgress,
   GrammarTopic,
@@ -26,6 +27,9 @@ import type {
 } from "@/lib/types";
 import { dayKey, nowISO, uid } from "@/lib/utils";
 import { applyRevisionResult, createSchedule, PASS_MARK } from "@/lib/learning/revision";
+import { compactActivity, dayTotals } from "@/lib/learning/stats";
+import { goalStatus } from "@/lib/learning/goals";
+import { archiveOldChats } from "@/lib/chatArchive";
 
 export interface DataState {
   words: Record<string, WordEntry>;
@@ -41,8 +45,10 @@ export interface DataState {
   interviewSets: Record<string, InterviewSet>;
   interviewAttempts: InterviewAttempt[];
   conversations: Record<string, Conversation>;
+  archivedChats: Record<string, Conversation>; // old chats, kept on this device only (not synced)
   revisions: Record<string, RevisionSchedule>;
-  activity: ActivityEvent[];
+  activity: ActivityEvent[]; // recent events
+  activitySummary: ActivitySummary; // older days, as daily totals
   sentenceHistory: (SentenceCheckResult & { id: string; at: string })[];
   settings: AISettings;
   preferences: Preferences;
@@ -84,6 +90,8 @@ interface Actions {
   appendMessage: (convId: string, msg: Omit<ChatMessage, "id" | "at">) => void;
   clearConversation: (convId: string) => void;
   deleteConversation: (convId: string) => void;
+  restoreConversation: (convId: string) => void;
+  deleteArchivedChat: (convId: string) => void;
   // revision
   completeRevision: (wordId: string, score: number) => void;
   // sentence tool
@@ -96,6 +104,8 @@ interface Actions {
   // data
   importData: (data: Partial<DataState>) => void;
   resetAll: () => void;
+  /** Housekeeping: summarise old activity and archive old chats so saved data stays small. */
+  tidyHistory: () => void;
 }
 
 export const initialData: DataState = {
@@ -112,8 +122,10 @@ export const initialData: DataState = {
   interviewSets: {},
   interviewAttempts: [],
   conversations: {},
+  archivedChats: {},
   revisions: {},
   activity: [],
+  activitySummary: { through: "", days: {} },
   sentenceHistory: [],
   settings: { manualModel: null, models: [], recommended: {} },
   preferences: {
@@ -168,7 +180,15 @@ export const useStore = create<DataState & Actions>()(
       ...initialData,
 
       log: (type, extra = {}) =>
-        set((s) => ({ activity: [...s.activity, { id: uid("ev"), type, at: nowISO(), day: dayKey(), ...extra }] })),
+        set((s) => {
+          const at = nowISO();
+          const day = dayKey();
+          const activity: ActivityEvent[] = [...s.activity, { id: uid("ev"), type, at, day, ...extra }];
+          // Mark the day once the daily goal (one word, one revision, one sentence) is complete.
+          const totals = dayTotals(activity.filter((e) => e.day === day));
+          if (!totals[day]?.t.goal_met && goalStatus(totals, s.revisions, day).complete) activity.push({ id: uid("ev"), type: "goal_met", at, day });
+          return { activity };
+        }),
 
       addDailyWord: (content, source) => {
         const at = nowISO();
@@ -336,6 +356,15 @@ export const useStore = create<DataState & Actions>()(
           return existing.id;
         }
         const at = nowISO();
+        // A chat about this word or lesson was archived earlier: bring it back instead of starting again.
+        const archived = fresh || topicKey === "general" ? undefined : Object.values(get().archivedChats).filter((c) => c.topicKey === topicKey).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+        if (archived) {
+          set((s) => {
+            const { [archived.id]: _, ...rest } = s.archivedChats;
+            return { archivedChats: rest, conversations: { ...s.conversations, [archived.id]: { ...archived, context: context ?? archived.context, suggestions: suggestions ?? archived.suggestions, updatedAt: at } } };
+          });
+          return archived.id;
+        }
         const conv: Conversation = { id: uid("c"), topicKey, title, context, suggestions, messages: seed ?? [], createdAt: at, updatedAt: at };
         set((s) => ({ conversations: { ...s.conversations, [conv.id]: conv } }));
         return conv.id;
@@ -355,6 +384,19 @@ export const useStore = create<DataState & Actions>()(
         set((s) => {
           const { [convId]: _, ...rest } = s.conversations;
           return { conversations: rest };
+        }),
+      restoreConversation: (convId) =>
+        set((s) => {
+          const c = s.archivedChats[convId];
+          if (!c) return s;
+          const { [convId]: _, ...rest } = s.archivedChats;
+          // A fresh "last used" time keeps it from being archived again straight away.
+          return { archivedChats: rest, conversations: { ...s.conversations, [convId]: { ...c, updatedAt: nowISO() } } };
+        }),
+      deleteArchivedChat: (convId) =>
+        set((s) => {
+          const { [convId]: _, ...rest } = s.archivedChats;
+          return { archivedChats: rest };
         }),
 
       completeRevision: (wordId, score) => {
@@ -390,13 +432,20 @@ export const useStore = create<DataState & Actions>()(
 
       importData: (data) => set(() => ({ ...initialData, ...sanitizeData(data) })),
       resetAll: () => set(() => ({ ...initialData })),
+
+      tidyHistory: () =>
+        set((s) => {
+          const act = compactActivity(s.activity, s.activitySummary);
+          const chats = archiveOldChats(s.conversations, s.archivedChats);
+          return act || chats ? { ...(act ?? {}), ...(chats ?? {}) } : s;
+        }),
     }),
     {
       name: "wordwise-data",
       version: 1,
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<DataState>;
-        return { ...current, ...p, knownWords: p.knownWords ?? [], queuedWords: p.queuedWords ?? [], preferences: { ...initialData.preferences, ...(p.preferences ?? {}) } };
+        return { ...current, ...p, knownWords: p.knownWords ?? [], queuedWords: p.queuedWords ?? [], archivedChats: p.archivedChats ?? {}, activitySummary: p.activitySummary ?? initialData.activitySummary, preferences: { ...initialData.preferences, ...(p.preferences ?? {}) } };
       },
       storage: createJSONStorage(() => pausableStorage),
       partialize: (s) => {
@@ -557,20 +606,31 @@ export function sanitizeData(input: unknown): Partial<DataState> {
     );
   if (has("interviewSets")) out.interviewSets = record(src.interviewSets, (s, topicKey) => ({ ...s, topicKey, questions: objects(s.questions, (q) => typeof q.id === "string" && typeof q.question === "string") }) as unknown as InterviewSet);
   if (has("interviewAttempts")) out.interviewAttempts = objects<InterviewAttempt>(src.interviewAttempts, (a) => typeof a.questionId === "string" && isObj(a.evaluation));
-  if (has("conversations"))
-    out.conversations = record(src.conversations, (c, id) =>
-      typeof c.topicKey === "string"
-        ? ({
-            ...c,
-            id,
-            title: text(c.title, "Chat"),
-            messages: objects<Obj>(c.messages, (m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m) => ({ ...m, id: text(m.id, uid("m")), at: text(m.at, nowISO()) })),
-            suggestions: c.suggestions === undefined ? undefined : texts(c.suggestions),
-            createdAt: text(c.createdAt, nowISO()),
-            updatedAt: text(c.updatedAt, nowISO()),
-          } as unknown as Conversation)
-        : null
-    );
+  const cleanChat = (c: Obj, id: string) =>
+    typeof c.topicKey === "string"
+      ? ({
+          ...c,
+          id,
+          title: text(c.title, "Chat"),
+          messages: objects<Obj>(c.messages, (m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m) => ({ ...m, id: text(m.id, uid("m")), at: text(m.at, nowISO()) })),
+          suggestions: c.suggestions === undefined ? undefined : texts(c.suggestions),
+          createdAt: text(c.createdAt, nowISO()),
+          updatedAt: text(c.updatedAt, nowISO()),
+        } as unknown as Conversation)
+      : null;
+  if (has("conversations")) out.conversations = record(src.conversations, cleanChat);
+  if (has("archivedChats")) out.archivedChats = record(src.archivedChats, cleanChat);
+  if (has("activitySummary") && isObj(src.activitySummary)) {
+    const count = (v: unknown) => (typeof v === "number" && isFinite(v) && v > 0 ? v : 0);
+    out.activitySummary = {
+      through: text(src.activitySummary.through),
+      days: record(src.activitySummary.days, (d) => ({
+        n: count(d.n),
+        t: Object.fromEntries(Object.entries(isObj(d.t) ? d.t : {}).filter(([, v]) => count(v) > 0)) as DayTotals["t"],
+        ...(count(d.qt) ? { qs: count(d.qs), qt: count(d.qt) } : {}),
+      })),
+    };
+  }
   if (has("activity")) out.activity = objects<ActivityEvent>(src.activity, (e) => typeof e.type === "string" && typeof e.day === "string");
   if (has("sentenceHistory")) out.sentenceHistory = objects<DataState["sentenceHistory"][number]>(src.sentenceHistory, (r) => typeof r.original === "string" && typeof r.corrected === "string").map((r) => ({ ...r, natural: text(r.natural), professional: text(r.professional), whyBetter: text(r.whyBetter), mistakes: objects(r.mistakes), alternatives: texts(r.alternatives) }));
   if (has("settings") && isObj(src.settings)) {
@@ -602,7 +662,7 @@ export function sanitizeData(input: unknown): Partial<DataState> {
   return out;
 }
 
-export const hasLearningData = (s: Partial<DataState>) => Object.keys(s.words ?? {}).length > 0 || (s.activity ?? []).length > 0;
+export const hasLearningData = (s: Partial<DataState>) => Object.keys(s.words ?? {}).length > 0 || (s.activity ?? []).length > 0 || Object.keys(s.activitySummary?.days ?? {}).length > 0;
 
 export function getExportData(): DataState {
   const s = useStore.getState();

@@ -22,6 +22,8 @@ import {
 import { connectFirestoreEmulator, deleteField, doc, getDoc, getFirestore, onSnapshot, serverTimestamp, setDoc, type Firestore } from "firebase/firestore";
 import { initialData, pickData, useStore, type DataState } from "@/store/useStore";
 import { syncMetaKey } from "@/lib/namespace";
+import { isStale } from "@/lib/chatArchive";
+import { byteSize } from "@/lib/utils";
 import { deviceId, SECTIONS, useSync, type FirebaseWebConfig } from "./config";
 
 export interface AccountUser {
@@ -145,8 +147,6 @@ const saveMeta = () => {
     /* storage full: sync still works from memory for this session */
   }
 };
-/** Size in bytes as Firestore counts it (UTF-8), not in characters. */
-const byteSize = (str: string) => new TextEncoder().encode(str).length;
 
 function friendly(e: unknown): string {
   const c = (e as { code?: string })?.code ?? "";
@@ -181,6 +181,12 @@ function apply(s: string, json: string) {
   }
   meta[s] = { synced: hash(json), localAt: 0 }; // set first, so applying isn't seen as a local change
   saveMeta();
+  if (data.conversations) {
+    // Another device archived (or removed) old chats. Keep this device's copies in its own archive.
+    const local = useStore.getState();
+    const gone = Object.values(local.conversations).filter((c) => !(c.id in data.conversations!) && c.messages.length && isStale(c));
+    if (gone.length) data = { ...data, archivedChats: { ...local.archivedChats, ...Object.fromEntries(gone.map((c) => [c.id, c])) } };
+  }
   useStore.setState(data);
 }
 

@@ -1,4 +1,3 @@
-"use client";
 import { CheckCircle2, Smartphone } from "lucide-react";
 import { promptInstall, usePWA } from "@/lib/pwa";
 import { Button, Card, CardHeader } from "@/components/ui";

@@ -1,4 +1,3 @@
-"use client";
 import Link from "@/lib/router/Link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";

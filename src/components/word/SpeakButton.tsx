@@ -1,4 +1,3 @@
-"use client";
 import { Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { speak } from "@/lib/utils";

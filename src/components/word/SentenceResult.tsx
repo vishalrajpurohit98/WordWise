@@ -1,4 +1,3 @@
-"use client";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import type { SentenceCheckResult } from "@/lib/types";
 import { Badge } from "@/components/ui";

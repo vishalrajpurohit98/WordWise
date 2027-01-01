@@ -8,7 +8,8 @@ export const SECTIONS: Record<string, (keyof DataState)[]> = {
   phrases: ["phraseBookmarks", "phrasesLearned", "customPhrases"],
   interview: ["interviewSets", "interviewAttempts"],
   chats: ["conversations"],
-  activity: ["activity", "sentenceHistory"],
+  activity: ["activity", "activitySummary", "sentenceHistory"],
+  // archivedChats is deliberately not listed: the archive stays on the device.
   settings: ["settings", "preferences"],
 };
 

@@ -1,30 +1,32 @@
 import { createRoot } from "react-dom/client";
-import { useEffect } from "react";
-import { installBrowserApi } from "@/lib/ai/localApi";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { initPWA } from "@/lib/pwa";
 import { bootAccount } from "@/lib/account";
 import { usePathname } from "@/lib/router";
 import { useDayKey } from "@/lib/useDayKey";
 import { AppShell } from "@/components/layout/AppShell";
-import Dashboard from "@/pages/page";
-import DailyWord from "@/pages/daily-word/page";
-import Vocabulary from "@/pages/vocabulary/page";
-import Interview from "@/pages/interview/page";
-import Grammar from "@/pages/grammar/page";
-import GrammarLesson from "@/pages/grammar/[id]/page";
-import Phrases from "@/pages/phrases/page";
-import Tutor from "@/pages/tutor/page";
-import Improve from "@/pages/improve/page";
-import Revision from "@/pages/revision/page";
-import Sort from "@/pages/sort/page";
-import Progress from "@/pages/progress/page";
-import Settings from "@/pages/settings/page";
+import { Skeleton } from "@/components/ui";
 
-installBrowserApi();
+// Each screen is loaded the first time it's opened, so the app starts with a much smaller download.
+// (The charts, the chat and the word library only arrive with the screens that use them.)
+const Dashboard = lazy(() => import("@/pages/page"));
+const DailyWord = lazy(() => import("@/pages/daily-word/page"));
+const Vocabulary = lazy(() => import("@/pages/vocabulary/page"));
+const Interview = lazy(() => import("@/pages/interview/page"));
+const Grammar = lazy(() => import("@/pages/grammar/page"));
+const GrammarLesson = lazy(() => import("@/pages/grammar/[id]/page"));
+const Phrases = lazy(() => import("@/pages/phrases/page"));
+const Tutor = lazy(() => import("@/pages/tutor/page"));
+const Improve = lazy(() => import("@/pages/improve/page"));
+const Revision = lazy(() => import("@/pages/revision/page"));
+const Sort = lazy(() => import("@/pages/sort/page"));
+const Progress = lazy(() => import("@/pages/progress/page"));
+const Settings = lazy(() => import("@/pages/settings/page"));
+
 initPWA();
 bootAccount();
 
-const ROUTES: Record<string, () => JSX.Element> = {
+const ROUTES: Record<string, ComponentType> = {
   "/": Dashboard,
   "/daily-word": DailyWord,
   "/vocabulary": Vocabulary,
@@ -45,9 +47,12 @@ function Router() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
-  if (/^\/grammar\/[^/]+$/.test(path)) return <GrammarLesson key={path} />;
-  const Page = ROUTES[path] ?? Dashboard;
-  return <Page key={path} />;
+  const Page = /^\/grammar\/[^/]+$/.test(path) ? GrammarLesson : ROUTES[path] ?? Dashboard;
+  return (
+    <Suspense fallback={<div className="space-y-4" aria-busy="true"><Skeleton className="h-8 w-48" /><Skeleton className="h-40 w-full" /></div>}>
+      <Page key={path} />
+    </Suspense>
+  );
 }
 
 createRoot(document.getElementById("root")!).render(

@@ -6,6 +6,8 @@
     "dev": "node scripts/build.mjs --dev",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "preview": "npx --yes serve@14.2.4 site -l 4173",
     "check:words": "node scripts/check-words.mjs"
   },
@@ -30,6 +32,7 @@
     "esbuild": "0.23.1",
     "postcss": "8.4.47",
     "tailwindcss": "3.4.13",
-    "typescript": "5.6.2"
+    "typescript": "5.6.2",
+    "vitest": "2.1.9"
   }
 }

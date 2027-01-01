@@ -1,4 +1,3 @@
-"use client";
 import { BUILTIN_TOPICS, normalizeTopicName } from "@/data/grammarCatalog";
 import { BUILTIN_LESSONS } from "@/data/grammarLessons";
 import type { GrammarLesson, GrammarTopic } from "@/lib/types";

@@ -1,11 +1,10 @@
-"use client";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "@/lib/router";
 import { toast } from "sonner";
-import { MessageSquarePlus, PanelLeft, Trash2 } from "lucide-react";
+import { Archive, MessageSquarePlus, PanelLeft, Trash2 } from "lucide-react";
 import { useStore } from "@/store/useStore";
 import { GENERAL_SUGGESTIONS } from "@/lib/tutor";
-import { cn } from "@/lib/utils";
+import { cn, dayKey, formatDay } from "@/lib/utils";
 import { Button, Card, ConfirmDialog, Skeleton } from "@/components/ui";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 
@@ -15,7 +14,12 @@ function Inner() {
   const conversations = useStore((s) => s.conversations);
   const openConversation = useStore((s) => s.openConversation);
   const deleteConversation = useStore((s) => s.deleteConversation);
+  const archivedChats = useStore((s) => s.archivedChats);
+  const restoreConversation = useStore((s) => s.restoreConversation);
+  const deleteArchivedChat = useStore((s) => s.deleteArchivedChat);
+  const archived = Object.values(archivedChats).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const [toDelete, setToDelete] = useState<string | null>(null);
+  const [archivedToDelete, setArchivedToDelete] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
 
   const requested = params.get("c");
@@ -59,6 +63,32 @@ function Inner() {
                 </button>
               </li>
             ))}
+            {archived.length > 0 && (
+              <li className="pt-2">
+                <details>
+                  <summary className="cursor-pointer rounded-lg px-3 py-2 text-xs font-medium text-muted hover:bg-subtle">
+                    <Archive className="mr-1.5 inline h-3.5 w-3.5" aria-hidden />Archived ({archived.length})
+                  </summary>
+                  <p className="px-3 pb-1 pt-1 text-xs text-muted">Chats not used for two months are kept here, on this device only. Open one to bring it back.</p>
+                  <ul className="space-y-0.5">
+                    {archived.map((c) => (
+                      <li key={c.id} className="group flex items-center">
+                        <button
+                          onClick={() => { restoreConversation(c.id); router.push(`/tutor?c=${c.id}`); setShowList(false); toast.success("Conversation restored"); }}
+                          className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left hover:bg-subtle"
+                        >
+                          <div className="truncate text-sm">{c.title}</div>
+                          <div className="truncate text-xs text-muted">{formatDay(dayKey(new Date(c.updatedAt)))} · {c.messages.length} messages</div>
+                        </button>
+                        <button onClick={() => setArchivedToDelete(c.id)} className="ml-1 rounded p-1.5 text-muted opacity-100 hover:text-danger lg:opacity-0 lg:group-hover:opacity-100" aria-label={`Delete archived chat ${c.title}`}>
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            )}
           </ul>
         </div>
       </aside>
@@ -83,6 +113,15 @@ function Inner() {
           toast.success("Conversation deleted");
           if (toDelete === activeId) router.replace("/tutor");
         }}
+      />
+      <ConfirmDialog
+        open={!!archivedToDelete}
+        onClose={() => setArchivedToDelete(null)}
+        title="Delete this archived chat?"
+        message="It will be removed from this device. This can't be undone."
+        confirmLabel="Delete"
+        danger
+        onConfirm={() => { if (archivedToDelete) { deleteArchivedChat(archivedToDelete); toast.success("Archived chat deleted"); } }}
       />
     </div>
   );

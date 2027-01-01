@@ -1,4 +1,3 @@
-"use client";
 import Link from "@/lib/router/Link";
 import { useRouter } from "@/lib/router";
 import { useState } from "react";
