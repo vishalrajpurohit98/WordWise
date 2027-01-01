@@ -4,12 +4,12 @@ import { usePathname } from "@/lib/router";
 import { useEffect, useState } from "react";
 import { ThemeProvider, useTheme } from "next-themes";
 import { Toaster } from "sonner";
-import { Menu, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
 import { AIStatusProvider, useAIStatus } from "@/store/aiStatus";
 import { useHydrated, useStore } from "@/store/useStore";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui";
-import { isActive, MOBILE_PRIMARY, NAV } from "./nav";
+import { isActive, NAV, sectionOf } from "./nav";
 import { InstallButton, SyncIndicator } from "./InstallAndSync";
 import { AccountGate, AccountMenu } from "./AccountGate";
 import { Welcome } from "./Welcome";
@@ -24,17 +24,17 @@ function Logo({ collapsed }: { collapsed?: boolean }) {
   );
 }
 
-function NavLinks({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
-  const pathname = usePathname();
+function NavLinks({ collapsed }: { collapsed?: boolean }) {
+  const current = sectionOf(usePathname());
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Main">
-      {NAV.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
+      {NAV.map((section) => {
+        const { href, label, icon: Icon } = section;
+        const active = section === current;
         return (
           <Link
             key={href}
             href={href}
-            onClick={onNavigate}
             title={collapsed ? label : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
@@ -89,14 +89,11 @@ function AIPill() {
   );
 }
 
-function TopBar({ onMenu }: { onMenu: () => void }) {
-  const pathname = usePathname();
-  const page = NAV.find((n) => isActive(pathname, n.href));
+function TopBar() {
+  const page = sectionOf(usePathname());
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-bg/90 px-4 backdrop-blur lg:px-6">
-      <button onClick={onMenu} className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-subtle lg:hidden" aria-label="Open menu">
-        <Menu className="h-5 w-5" />
-      </button>
+      <div className="lg:hidden"><Logo collapsed /></div>
       <div className="min-w-0 flex-1 truncate text-sm font-medium text-muted">{page?.label}</div>
       <InstallButton />
       <AIPill />
@@ -107,24 +104,45 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   );
 }
 
-function MobileBottomNav({ onMore }: { onMore: () => void }) {
-  const pathname = usePathname();
-  const items = NAV.filter((n) => MOBILE_PRIMARY.includes(n.href));
+/** The five sections, always one tap away on a phone. */
+function MobileBottomNav() {
+  const current = sectionOf(usePathname());
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Quick navigation">
-      {items.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+      {NAV.map((section) => {
+        const { href, label, icon: Icon } = section;
+        const active = section === current;
         return (
-          <Link key={href} href={href} className={cn("flex h-14 flex-col items-center justify-center gap-0.5 text-[11px]", active ? "text-primary dark:text-accent" : "text-muted")}>
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("flex h-14 flex-col items-center justify-center gap-0.5 text-[11px]", active ? "text-primary dark:text-accent" : "text-muted")}>
             <Icon className="h-5 w-5" aria-hidden />
-            <span className="truncate">{label.split(" ")[0] === "AI" ? "Tutor" : label.split(" ")[0]}</span>
+            <span className="truncate">{label}</span>
           </Link>
         );
       })}
-      <button onClick={onMore} className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] text-muted">
-        <MoreHorizontal className="h-5 w-5" aria-hidden />
-        More
-      </button>
+    </nav>
+  );
+}
+
+/** The screens inside the current section, as tabs at the top of the page. */
+function SectionTabs() {
+  const pathname = usePathname();
+  const section = sectionOf(pathname);
+  if (!section || section.tabs.length < 2) return null;
+  return (
+    <nav className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-line px-4 scrollbar-thin lg:mx-0 lg:px-0" aria-label={`${section.label} screens`}>
+      {section.tabs.map((t) => {
+        const active = isActive(pathname, t.href);
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            aria-current={active ? "page" : undefined}
+            className={cn("-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium", active ? "border-primary text-primary dark:border-accent dark:text-accent" : "border-transparent text-muted hover:text-ink")}
+          >
+            {t.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -147,16 +165,11 @@ function Shell({ children }: { children: React.ReactNode }) {
   useModelBootstrap(hydrated);
   useReminderScheduler();
 
-  const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const [drawer, setDrawer] = useState(false);
 
   useEffect(() => {
     setCollapsed(localStorage.getItem("ww-sidebar") === "collapsed");
   }, []);
-  useEffect(() => {
-    setDrawer(false);
-  }, [pathname]);
 
   const toggle = () => {
     setCollapsed((c) => {
@@ -183,26 +196,10 @@ function Shell({ children }: { children: React.ReactNode }) {
         </button>
       </aside>
 
-      {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface shadow-pop">
-            <div className="flex h-14 items-center justify-between border-b border-line px-4">
-              <Logo />
-              <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-muted hover:bg-subtle" aria-label="Close menu">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3">
-              <NavLinks onNavigate={() => setDrawer(false)} />
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenu={() => setDrawer(true)} />
+        <TopBar />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 lg:px-8 lg:pb-10">
+          <SectionTabs />
           {hydrated ? children : (
             <div className="space-y-4">
               <Skeleton className="h-8 w-48" />
@@ -212,7 +209,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
-      <MobileBottomNav onMore={() => setDrawer(true)} />
+      <MobileBottomNav />
       {hydrated && <Welcome />}
     </div>
   );

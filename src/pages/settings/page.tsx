@@ -233,7 +233,7 @@ function DataCard() {
         <Button variant="ghost" className="text-danger hover:text-danger" onClick={() => setConfirmReset(true)}><Trash2 className="h-4 w-4" /> Delete all data</Button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
       </div>
-      <p className="px-5 pt-3 text-xs text-muted">Vocabulary can also be exported as CSV from the Vocabulary Library. Your Groq key is not included in exports.</p>
+      <p className="px-5 pt-3 text-xs text-muted">Vocabulary can also be exported as CSV from My words. Your Groq key is not included in exports.</p>
       <ConfirmDialog
         open={!!pending}
         onClose={() => setPending(null)}

@@ -1,6 +1,6 @@
 # WordWise
 
-Learn practical English, one word a day: a built-in library of 366 practical words (a full year), grammar lessons, workplace phrases, interview practice, spaced revision, daily reminders, and an optional AI tutor powered by Groq.
+Learn practical English, one word a day: a built-in library of 366 advanced workplace words (a full year), grammar lessons, workplace phrases, interview practice, spaced revision, daily reminders, and an optional AI tutor powered by Groq.
 
 WordWise is a static web app. It has no server, so it hosts for free on GitHub Pages, installs like a normal app (PWA), works offline, and uses Google sign-in (Firebase) so each person's progress is private and synced across their devices.
 
@@ -71,13 +71,28 @@ From now on, every push to `main` updates the site automatically. Installed copi
 
 ### A new word every day, no setup needed
 
-WordWise includes **366 hand-picked practical words**: one for every day of the year, easiest first. Each has a simple meaning, pronunciation, when to use it (and when not to), five examples (at work, in meetings, in emails, in daily life), synonyms, opposites, common mistakes and a quiz.
+WordWise includes **366 advanced workplace words** (mitigate, contingent, caveat, reconcile, notwithstanding…): one for every day of the year. Each has a plain meaning, pronunciation, when to use it (and when not to), five examples (at work, in meetings, in emails, in daily life), synonyms, opposites, common mistakes and a quiz.
 
 - A new word appears the first time you open the app each day (it changes at midnight).
-- Words never repeat, and the order is fixed, so your phone and laptop always show the same word.
+- Words never repeat.
+- **Already know a word?** Tap **I know this word** on today's word and you get a different one straight away. To clear many at once, open **Words → Sort new words** and answer *I know it* or *Teach me* for each word (keys: K, L, and Z to undo). Known words are never given as a daily word; the ones you chose to learn are taught first. A word marked by mistake can be brought back from the same screen.
 - After all 366, or if you prefer, choose **Settings → Daily words → AI-chosen words** to let Groq pick new words.
 
 To add or edit words, change the files in `src/data/library/` (one word per line; the format is described at the top of `words1.ts`), then run `npm run check:words`.
+
+### Five sections
+
+The app has five sections, in the side menu on a computer and along the bottom on a phone. Each one shows its screens as tabs at the top:
+
+| Section | Screens |
+|---|---|
+| **Today** | Overview, Today's word |
+| **Words** | My words, Revision, Sort new words |
+| **Learn** | Grammar, Phrases |
+| **Practise** | AI tutor, Fix a sentence, Interview |
+| **Me** | Progress, Settings |
+
+The list is in `src/components/layout/nav.ts`.
 
 ### Daily reminders
 

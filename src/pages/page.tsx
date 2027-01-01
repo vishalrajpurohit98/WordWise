@@ -72,6 +72,7 @@ export default function Dashboard() {
   const customTopics = useStore((s) => s.customTopics);
   const savedLessons = useStore((s) => s.grammarLessons);
   const reminder = useStore((s) => s.preferences.reminder);
+  const skipKnownWord = useStore((s) => s.skipKnownWord);
   const [reminderOpen, setReminderOpen] = useState(false);
 
   const streak = currentStreak(activity);
@@ -148,14 +149,28 @@ export default function Dashboard() {
               <p className="mt-4 text-lg leading-snug">{word.meaning}</p>
               {word.examples[0] && <p className="mt-4 border-l-2 border-accent pl-3 text-[15px] italic text-ink/90">“{word.examples[0]}”</p>}
               <div className="mt-auto pt-6">
-                <Link href="/daily-word" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-fg hover:opacity-90">
-                  <BookOpen className="h-4 w-4" /> {word.learnedAt ? "Review this word" : "Start learning"}
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href="/daily-word" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-fg hover:opacity-90">
+                    <BookOpen className="h-4 w-4" /> {word.learnedAt ? "Review this word" : "Start learning"}
+                  </Link>
+                  {!word.learnedAt && !word.sentenceAttempts.length && !word.quizAttempts.length && (
+                    <Button
+                      variant="secondary"
+                      className="h-11"
+                      onClick={() => {
+                        skipKnownWord(word.id);
+                        toast.success(`"${word.word}" marked as known. Here is another word.`);
+                      }}
+                    >
+                      <Check className="h-4 w-4" /> I know this word
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           ) : (
             <div className="p-6">
-              <p className="font-medium">{error ? "Today's word couldn't be loaded" : exhausted ? "You've learned all 366 library words!" : "No word yet"}</p>
+              <p className="font-medium">{error ? "Today's word couldn't be loaded" : exhausted ? "You've finished the whole library!" : "No word yet"}</p>
               <p className="mt-1 text-sm text-muted">{error ?? (exhausted ? "Amazing work. Connect Groq in Settings to keep getting new AI-chosen words." : "")}</p>
               <div className="mt-4 flex gap-2">
                 <Button onClick={retry} loading={loading}>Try again</Button>

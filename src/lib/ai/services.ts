@@ -51,7 +51,7 @@ export async function generateDailyWord(exclude: string[]): Promise<WordContent>
       pronunciation: str(r.pronunciation),
       partOfSpeech: str(r.partOfSpeech, "word"),
       meaning: str(r.meaning),
-      difficulty: ["beginner", "intermediate", "upper-intermediate"].includes(r.difficulty) ? r.difficulty : "intermediate",
+      difficulty: ["beginner", "intermediate", "upper-intermediate", "advanced"].includes(r.difficulty) ? r.difficulty : "upper-intermediate",
       category: str(r.category, "General"),
       whyUseful: str(r.whyUseful),
       whenToUse: arr(r.whenToUse),

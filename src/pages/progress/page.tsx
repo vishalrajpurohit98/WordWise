@@ -74,7 +74,7 @@ export default function ProgressPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Progress" description="Everything here is calculated from what you've actually done in WordWise." />
+      <PageHeader title="Progress" description="Everything here is calculated from what you've actually done in WordWise." />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Words learned" value={all.filter((w) => w.status !== "new").length} hint={`${all.length} words seen`} icon={<BookOpen className="h-4 w-4" />} />

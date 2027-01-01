@@ -1,10 +1,9 @@
 /**
- * The built-in word library: 366 practical words, one for each day of the year.
- * Six richly written starter words come first, followed by compact entries that are
- * expanded here into full lessons, with quizzes generated from the word's own content.
+ * The built-in word library: 366 advanced workplace words, one for each day of the year.
+ * Compact entries are expanded here into full lessons, with quizzes generated from the
+ * word's own content.
  */
 import type { CommonMistake, Difficulty, QuizQuestion, WordContent } from "@/lib/types";
-import { STARTER_WORDS } from "@/data/starterWords";
 import w1 from "./words1";
 import w2 from "./words2";
 import w3 from "./words3";
@@ -24,7 +23,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   L: "Linking words",
   W: "Work & tasks",
 };
-const LEVELS: Record<string, Difficulty> = { b: "beginner", i: "intermediate", u: "upper-intermediate" };
+const LEVELS: Record<string, Difficulty> = { b: "beginner", i: "intermediate", u: "upper-intermediate", a: "advanced" };
 
 interface Raw {
   word: string; pos: string; pron: string; level: Difficulty; category: string; meaning: string;
@@ -125,10 +124,24 @@ function toContent(r: Raw, all: Raw[]): WordContent {
 const raw = [w1, w2, w3, w4, w5, w6].flatMap(parse);
 
 /** All built-in words in learning order (one per day). */
-export const WORD_LIBRARY: WordContent[] = [...STARTER_WORDS, ...raw.map((r) => toContent(r, raw))];
+export const WORD_LIBRARY: WordContent[] = raw.map((r) => toContent(r, raw));
 
-export function nextLibraryWord(known: Set<string>): WordContent | null {
+/**
+ * The next word to teach. `known` holds every word already studied or marked as known.
+ * Words the learner picked out in "Sort new words" come first, in the order they were picked.
+ */
+export function nextLibraryWord(known: Set<string>, preferred: string[] = []): WordContent | null {
+  for (const p of preferred) {
+    if (known.has(p)) continue;
+    const hit = WORD_LIBRARY.find((w) => w.word.toLowerCase() === p);
+    if (hit) return hit;
+  }
   return WORD_LIBRARY.find((w) => !known.has(w.word.toLowerCase())) ?? null;
+}
+
+/** Library words not yet studied, marked as known, or picked to learn: the ones still to sort. */
+export function unsortedLibraryWords(seen: Set<string>): WordContent[] {
+  return WORD_LIBRARY.filter((w) => !seen.has(w.word.toLowerCase()));
 }
 
 export function libraryProgress(known: Set<string>) {

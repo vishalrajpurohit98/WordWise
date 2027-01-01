@@ -1,6 +1,6 @@
 // ---------- Shared data models ----------
 
-export type Difficulty = "beginner" | "intermediate" | "upper-intermediate";
+export type Difficulty = "beginner" | "intermediate" | "upper-intermediate" | "advanced";
 export type VocabStatus = "new" | "learning" | "practising" | "mastered";
 export type AIProfile = "dailyWord" | "grammar" | "tutor" | "sentence" | "quiz";
 

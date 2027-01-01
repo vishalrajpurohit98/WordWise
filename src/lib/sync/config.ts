@@ -3,7 +3,7 @@ import type { DataState } from "@/store/useStore";
 
 /** Firestore stores learning data as a few "section" documents per user, each under 1 MB. */
 export const SECTIONS: Record<string, (keyof DataState)[]> = {
-  vocab: ["words", "dailyHistory", "revisions"],
+  vocab: ["words", "dailyHistory", "revisions", "knownWords", "queuedWords"],
   grammar: ["grammarLessons", "customTopics", "grammarProgress"],
   phrases: ["phraseBookmarks", "phrasesLearned", "customPhrases"],
   interview: ["interviewSets", "interviewAttempts"],

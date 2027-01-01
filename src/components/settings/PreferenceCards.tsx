@@ -11,13 +11,14 @@ import { Card, CardHeader, Progress } from "@/components/ui";
 
 export function DailyWordsCard() {
   const words = useStore((s) => s.words);
+  const knownWords = useStore((s) => s.knownWords);
   const source = useStore((s) => s.preferences.dailySource);
   const setPreferences = useStore((s) => s.setPreferences);
   const { configured } = useAIStatus();
-  const prog = libraryProgress(new Set(Object.values(words).map((w) => w.word.toLowerCase())));
+  const prog = libraryProgress(new Set([...Object.values(words).map((w) => w.word.toLowerCase()), ...knownWords]));
 
   const options = [
-    { value: "library" as const, title: "WordWise library", text: `366 hand-picked practical words in a planned order. Works without AI and shows the same word on all your devices.` },
+    { value: "library" as const, title: "WordWise library", text: `366 advanced workplace words in a planned order. Works without AI. Words you mark as known are skipped.` },
     { value: "ai" as const, title: "AI-chosen words", text: configured ? "Groq picks a new useful word each day, never repeating one you've seen." : "Needs a Groq key (add one below). Until then, the library is used." },
   ];
   return (

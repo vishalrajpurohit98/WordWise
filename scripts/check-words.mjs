@@ -2,9 +2,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 const dir = "src/data/library";
 const files = readdirSync(dir).filter((f) => /^words\d+\.ts$/.test(f)).sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)));
-const starter = [...readFileSync("src/data/starterWords.ts", "utf8").matchAll(/word: "([^"]+)"/g)].map((m) => m[1]);
-const seen = new Map(starter.map((w) => [w, "starterWords"]));
-let total = starter.length, errors = 0, weak = [];
+const seen = new Map();
+let total = 0, errors = 0, weak = [];
 for (const f of files) {
   const text = readFileSync(`${dir}/${f}`, "utf8");
   const body = text.slice(text.indexOf("`") + 1, text.lastIndexOf("`"));
@@ -16,7 +15,7 @@ for (const f of files) {
     const word = p[0];
     if (seen.has(word)) { console.log(`${where} duplicate "${word}" (also in ${seen.get(word)})`); errors++; }
     seen.set(word, f);
-    if (!["b", "i", "u"].includes(p[3])) { console.log(`${where} bad level ${p[3]}`); errors++; }
+    if (!["b", "i", "u", "a"].includes(p[3])) { console.log(`${where} bad level ${p[3]}`); errors++; }
     if (!"MEPSFTCGLW".includes(p[4]) || p[4].length !== 1) { console.log(`${where} bad category ${p[4]}`); errors++; }
     if (p[15] && p[15].split(" > ").length !== 3) { console.log(`${where} bad mistake: ${p[15]}`); errors++; }
     const stem = word.toLowerCase().split(" ")[0].slice(0, Math.max(4, word.split(" ")[0].length - 2));

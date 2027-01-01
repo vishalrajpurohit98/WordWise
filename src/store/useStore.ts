@@ -29,6 +29,8 @@ import { applyRevisionResult, createSchedule, PASS_MARK } from "@/lib/learning/r
 export interface DataState {
   words: Record<string, WordEntry>;
   dailyHistory: { day: string; wordId: string }[];
+  knownWords: string[]; // lower-case words the learner already knows: never taught
+  queuedWords: string[]; // lower-case words picked in "Sort new words" to learn next
   grammarLessons: Record<string, GrammarLesson>; // keyed by topicId
   customTopics: GrammarTopic[];
   grammarProgress: Record<string, GrammarProgress>;
@@ -54,6 +56,12 @@ interface Actions {
   markWordLearned: (id: string) => void;
   recordSentenceAttempt: (id: string, sentence: string, correct: boolean) => void;
   recordWordQuiz: (id: string, score: number, total: number) => void;
+  // known words
+  markKnown: (word: string) => void;
+  unmarkKnown: (word: string) => void;
+  queueWord: (word: string) => void;
+  unqueueWord: (word: string) => void;
+  skipKnownWord: (id: string) => void;
   // grammar
   saveLesson: (lesson: GrammarLesson) => void;
   deleteLesson: (topicId: string) => void;
@@ -92,6 +100,8 @@ interface Actions {
 export const initialData: DataState = {
   words: {},
   dailyHistory: [],
+  knownWords: [],
+  queuedWords: [],
   grammarLessons: {},
   customTopics: [],
   grammarProgress: {},
@@ -216,6 +226,39 @@ export const useStore = create<DataState & Actions>()(
         });
         get().log("quiz", { refId: id, score, total });
       },
+
+      markKnown: (word) => {
+        const k = word.toLowerCase();
+        set((s) => ({ knownWords: s.knownWords.includes(k) ? s.knownWords : [...s.knownWords, k], queuedWords: s.queuedWords.filter((x) => x !== k) }));
+      },
+      unmarkKnown: (word) => {
+        const k = word.toLowerCase();
+        set((s) => ({ knownWords: s.knownWords.filter((x) => x !== k) }));
+      },
+      queueWord: (word) => {
+        const k = word.toLowerCase();
+        set((s) => ({ queuedWords: s.queuedWords.includes(k) ? s.queuedWords : [...s.queuedWords, k], knownWords: s.knownWords.filter((x) => x !== k) }));
+      },
+      unqueueWord: (word) => {
+        const k = word.toLowerCase();
+        set((s) => ({ queuedWords: s.queuedWords.filter((x) => x !== k) }));
+      },
+      /** "I already know this": drop the word from the learner's list and never teach it again. */
+      skipKnownWord: (id) =>
+        set((s) => {
+          const w = s.words[id];
+          if (!w) return s;
+          const k = w.word.toLowerCase();
+          const { [id]: _w, ...words } = s.words;
+          const { [id]: _r, ...revisions } = s.revisions;
+          return {
+            words,
+            revisions,
+            dailyHistory: s.dailyHistory.filter((h) => h.wordId !== id),
+            knownWords: s.knownWords.includes(k) ? s.knownWords : [...s.knownWords, k],
+            queuedWords: s.queuedWords.filter((x) => x !== k),
+          };
+        }),
 
       saveLesson: (lesson) => set((s) => ({ grammarLessons: { ...s.grammarLessons, [lesson.topicId]: lesson } })),
       deleteLesson: (topicId) =>
@@ -348,7 +391,7 @@ export const useStore = create<DataState & Actions>()(
       version: 1,
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<DataState>;
-        return { ...current, ...p, preferences: { ...initialData.preferences, ...(p.preferences ?? {}) } };
+        return { ...current, ...p, knownWords: p.knownWords ?? [], queuedWords: p.queuedWords ?? [], preferences: { ...initialData.preferences, ...(p.preferences ?? {}) } };
       },
       storage: createJSONStorage(() => pausableStorage),
       partialize: (s) => {
