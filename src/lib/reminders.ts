@@ -94,6 +94,8 @@ export function useReminderScheduler() {
       const [h, m] = r.time.split(":").map(Number);
       const now = new Date();
       const late = now.getHours() * 60 + now.getMinutes() - (h * 60 + m);
+      // Forget the flags from earlier days, so they don't pile up in storage.
+      Object.keys(localStorage).filter((k) => k.startsWith("ww-reminded-") && k !== key).forEach((k) => localStorage.removeItem(k));
       localStorage.setItem(key, "1");
       if (late <= 90 && notificationPermission() === "granted") showStudyNotification().catch(() => {});
     };
@@ -133,7 +135,7 @@ export function calendarFile(r: Reminder): string {
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
     `UID:wordwise-daily-${Date.now()}@wordwise`,
-    `DTSTAMP:${stamp(new Date())}`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, // must be UTC
     `DTSTART;TZID=${tz}:${stamp(start)}`,
     `DTEND;TZID=${tz}:${stamp(end)}`,
     `RRULE:${rrule(r)}`,

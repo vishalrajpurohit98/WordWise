@@ -1,4 +1,3 @@
-"use client";
 import Link from "@/lib/router/Link";
 import { KeyRound } from "lucide-react";
 import { useAIStatus } from "@/store/aiStatus";

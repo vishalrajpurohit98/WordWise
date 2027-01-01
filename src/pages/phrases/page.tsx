@@ -1,4 +1,3 @@
-"use client";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Bookmark, BookmarkCheck, CheckCircle2, ChevronDown, Circle, Search, Wand2 } from "lucide-react";

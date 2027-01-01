@@ -1,4 +1,3 @@
-"use client";
 import type { GrammarLesson, InterviewEvaluation, WordEntry } from "@/lib/types";
 import { useStore } from "@/store/useStore";
 

@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { toast } from "sonner";
 import { activeConfig } from "@/lib/sync/config";
 import type { AccountUser } from "@/lib/sync/firebase";
-import { accountHooks, dataKey, emitAccountChanged, getNamespace, groqKeyName, setNamespace, syncMetaKey } from "@/lib/namespace";
+import { accountHooks, dataKey, emitAccountChanged, getNamespace, groqKeyAtName, groqKeyName, setNamespace, syncMetaKey } from "@/lib/namespace";
 import { hasLearningData, pickData, switchDataNamespace, useStore } from "@/store/useStore";
 
 export type { AccountUser };
@@ -33,7 +33,11 @@ export async function bootAccount() {
     const m = await fb();
     await m.initFirebase(config);
     accountHooks.onGroqKeyChange = (key) => {
-      if (currentUid) m.saveGroqKey(currentUid, key).catch(() => {});
+      if (!currentUid) return;
+      // Remember when the key changed, so the newest change (including a removal) wins on every device.
+      const at = Date.now();
+      localStorage.setItem(groqKeyAtName(currentUid), String(at));
+      m.saveGroqKey(currentUid, key, at).catch(() => {});
     };
     m.watchAuth((u) => {
       handleUser(u).catch((e) => useAccount.setState({ error: e instanceof Error ? e.message : String(e) }));
@@ -56,7 +60,7 @@ async function handleUser(u: AccountUser | null) {
       emitAccountChanged();
     }
     if (leaving && removeLocalFor === leaving) {
-      [dataKey(leaving), groqKeyName(leaving), syncMetaKey(leaving)].forEach((k) => localStorage.removeItem(k));
+      [dataKey(leaving), groqKeyName(leaving), groqKeyAtName(leaving), syncMetaKey(leaving)].forEach((k) => localStorage.removeItem(k));
       removeLocalFor = null;
     }
     useAccount.setState({ status: localStorage.getItem(GUEST_FLAG) === "1" ? "guest" : "signedOut", user: null });
@@ -76,12 +80,21 @@ async function handleUser(u: AccountUser | null) {
   setNamespace(u.uid);
   await switchDataNamespace(dataKey(u.uid));
 
-  // The Groq key follows the account: download it, or upload this device's key.
+  // The Groq key follows the account. Whichever side changed it last wins, so a key that was
+  // removed or replaced on another device isn't brought back by this one.
   try {
-    const cloudKey = await m.loadGroqKey(u.uid);
+    const cloud = await m.loadGroqKey(u.uid);
     const localKey = localStorage.getItem(groqKeyName());
-    if (cloudKey && !localKey) localStorage.setItem(groqKeyName(), cloudKey);
-    else if (!cloudKey && localKey) await m.saveGroqKey(u.uid, localKey);
+    const localAt = Number(localStorage.getItem(groqKeyAtName())) || 0;
+    if ((cloud.key || cloud.at) && cloud.at >= localAt) {
+      if (cloud.key) localStorage.setItem(groqKeyName(), cloud.key);
+      else localStorage.removeItem(groqKeyName());
+      localStorage.setItem(groqKeyAtName(), String(cloud.at));
+    } else if (localKey || localAt) {
+      const at = localAt || Date.now();
+      localStorage.setItem(groqKeyAtName(), String(at));
+      await m.saveGroqKey(u.uid, localKey, at);
+    }
   } catch {}
   emitAccountChanged();
   m.saveProfile(u).catch(() => {});
@@ -135,12 +148,19 @@ export async function signInWithGoogle() {
   }
 }
 
-export async function signOutAccount(removeLocalData: boolean) {
+/**
+ * Signs out. When the person asks to remove their data from this browser, it is only removed
+ * once everything has reached their account. Returns false (and stays signed in) if the latest
+ * changes couldn't be uploaded, unless `force` is set.
+ */
+export async function signOutAccount(removeLocalData: boolean, force = false): Promise<boolean> {
   const m = await fb();
-  await m.pushChanges().catch(() => {});
+  const synced = await m.pushChanges().catch(() => false);
+  if (removeLocalData && !force && !synced && m.hasUnsyncedChanges()) return false;
   removeLocalFor = removeLocalData ? currentUid : null;
   localStorage.removeItem(GUEST_FLAG);
   await m.signOutUser();
+  return true;
 }
 
 export function continueAsGuest() {
@@ -148,6 +168,6 @@ export function continueAsGuest() {
   useAccount.setState({ status: "guest" });
 }
 
-export async function syncNow() {
-  await (await fb()).pushChanges();
+export async function syncNow(): Promise<boolean> {
+  return (await fb()).pushChanges();
 }

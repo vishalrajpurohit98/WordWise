@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { BookOpen, Brain, MessageCircle, PenLine, RotateCcw } from "lucide-react";
 import { useStore } from "@/store/useStore";

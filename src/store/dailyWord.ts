@@ -1,6 +1,4 @@
-"use client";
 import { useStore } from "./useStore";
-import { nextLibraryWord } from "@/data/library";
 import { generateDailyWord } from "@/lib/ai/services";
 import { getNamespace } from "@/lib/namespace";
 import { dayKey } from "@/lib/utils";
@@ -15,7 +13,7 @@ export function getTodayWord(): WordEntry | null {
 }
 
 /**
- * Ensures today has a word. By default it comes from the built-in 366-word library
+ * Ensures today has a word. By default it comes from the built-in 1,000-word library
  * (no AI needed). If the person chose AI words and Groq is connected, the AI picks one
  * instead. Words never repeat, and words marked "I know this" are never chosen.
  */
@@ -28,9 +26,12 @@ export function ensureTodayWord(aiConfigured: boolean): Promise<WordEntry | null
   const promise = (async () => {
     const state = useStore.getState();
     const known = new Set([...Object.values(state.words).map((w) => w.word.toLowerCase()), ...state.knownWords]);
-    const fromLibrary = () => {
+    const fromLibrary = async () => {
+      // The library is large, so it is only downloaded when a new word is actually needed.
+      const { nextLibraryWord } = await import("@/data/library");
+      if (getNamespace() !== ns) return null; // signed out / switched account while loading
       const next = nextLibraryWord(known, state.queuedWords);
-      return next ? useStore.getState().addDailyWord(next, "starter") : null;
+      return next ? getTodayWord() ?? useStore.getState().addDailyWord(next, "starter") : null;
     };
     const fromAI = async () => {
       const content = await generateDailyWord([...known]);
@@ -39,8 +40,8 @@ export function ensureTodayWord(aiConfigured: boolean): Promise<WordEntry | null
     };
 
     if (state.preferences.dailySource === "ai" && aiConfigured) return fromAI();
-    // Library first; when all 366 are used, continue with AI if it's connected.
-    return fromLibrary() ?? (aiConfigured ? fromAI() : null);
+    // Library first; when every library word is used, continue with AI if it's connected.
+    return (await fromLibrary()) ?? (aiConfigured ? fromAI() : null);
   })();
 
   const entry = { ns, promise };

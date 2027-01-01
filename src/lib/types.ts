@@ -207,7 +207,8 @@ export type ActivityType =
   | "interview_answer"
   | "sentence_check"
   | "revision"
-  | "tutor_message";
+  | "tutor_message"
+  | "goal_met"; // logged once on a day when the daily goal is completed
 
 export interface ActivityEvent {
   id: string;
@@ -217,6 +218,23 @@ export interface ActivityEvent {
   refId?: string;
   score?: number;
   total?: number;
+}
+
+/** One day's activity added up: how many events, how many of each type, and quiz marks. */
+export interface DayTotals {
+  n: number; // learning activities that day ("goal_met" markers are not counted)
+  t: Partial<Record<ActivityType, number>>;
+  qs?: number; // quiz answers correct
+  qt?: number; // quiz answers in total
+}
+
+/**
+ * Old activity kept as daily totals instead of single events, so history can't grow without limit.
+ * Every day up to and including `through` lives here; later days are still single events.
+ */
+export interface ActivitySummary {
+  through: string; // YYYY-MM-DD, or "" when nothing has been summarised yet
+  days: Record<string, DayTotals>;
 }
 
 export interface Reminder {

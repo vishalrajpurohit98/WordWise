@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { Cloud, CloudOff, Download, Loader2, Share, SquarePlus } from "lucide-react";
 import Link from "@/lib/router/Link";

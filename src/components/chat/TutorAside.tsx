@@ -1,4 +1,3 @@
-"use client";
 import Link from "@/lib/router/Link";
 import { MessageCircle } from "lucide-react";
 import { Button, Card, EmptyState } from "@/components/ui";

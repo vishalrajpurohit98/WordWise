@@ -1,4 +1,3 @@
-"use client";
 import Link from "@/lib/router/Link";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "@/lib/router";

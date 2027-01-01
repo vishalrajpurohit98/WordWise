@@ -1,18 +1,20 @@
-"use client";
 import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BookOpen, Brain, Briefcase, ChevronLeft, ChevronRight, Flame, GraduationCap, MessagesSquare, PenLine, Trophy } from "lucide-react";
+import { BookOpen, Brain, Briefcase, ChevronLeft, ChevronRight, Flame, GraduationCap, MessagesSquare, PenLine, Target, Trophy } from "lucide-react";
 import { useStore } from "@/store/useStore";
 import { activeDays, countOf, currentStreak, dailySeries, longestStreak, quizAccuracy } from "@/lib/learning/stats";
 import { cn, dayKey, parseDay, pct } from "@/lib/utils";
+import { useTotals } from "@/lib/learning/useTotals";
+import { goalDays, goalStreak, streakTarget } from "@/lib/learning/goals";
+import { WeeklySummaryCard } from "@/components/progress/WeeklySummary";
 import { Card, CardHeader, EmptyState, PageHeader, Stat } from "@/components/ui";
 
 const axis = { fontSize: 12, fill: "rgb(var(--muted))" };
 
 function Calendar() {
-  const activity = useStore((s) => s.activity);
+  const activity = useTotals();
   const [cursor, setCursor] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
-  const counts = activity.reduce<Record<string, number>>((a, e) => ((a[e.day] = (a[e.day] ?? 0) + 1), a), {});
+  const counts = Object.fromEntries(Object.entries(activity).map(([day, d]) => [day, d.n]));
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const first = (new Date(year, month, 1).getDay() + 6) % 7; // Monday first
@@ -63,7 +65,9 @@ function Calendar() {
 }
 
 export default function ProgressPage() {
-  const activity = useStore((s) => s.activity);
+  const activity = useTotals();
+  const streak = currentStreak(activity);
+  const target = streakTarget(streak);
   const words = useStore((s) => s.words);
   const grammar = useStore((s) => s.grammarProgress);
   const phrasesLearned = useStore((s) => s.phrasesLearned);
@@ -84,10 +88,13 @@ export default function ProgressPage() {
         <Stat label="Interview answers" value={countOf(activity, "interview_answer")} icon={<Briefcase className="h-4 w-4" />} />
         <Stat label="Sentence corrections" value={countOf(activity, "sentence_check") + countOf(activity, "word_practice")} icon={<PenLine className="h-4 w-4" />} />
         <Stat label="Quiz accuracy" value={acc.total ? `${pct(acc.correct, acc.total)}%` : "—"} hint={acc.total ? `${acc.correct} of ${acc.total} answers correct` : "No quizzes yet"} icon={<Brain className="h-4 w-4" />} />
-        <Stat label="Current streak" value={`${currentStreak(activity)} days`} hint={`Longest: ${longestStreak(activity)} days, ${activeDays(activity).size} active days in total`} icon={<Flame className="h-4 w-4" />} />
+        <Stat label="Current streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} hint={`Target: ${target.target} days (${target.remaining} to go). Longest: ${longestStreak(activity)} days, ${activeDays(activity).size} active days in total`} icon={<Flame className="h-4 w-4" />} />
+        <Stat label="Daily goal met" value={`${goalDays(activity).size} ${goalDays(activity).size === 1 ? "day" : "days"}`} hint={`${goalStreak(activity)} in a row. The goal is one word, one sentence and one revision a day.`} icon={<Target className="h-4 w-4" />} />
       </div>
 
-      {activity.length === 0 ? (
+      <WeeklySummaryCard />
+
+      {Object.keys(activity).length === 0 ? (
         <Card><EmptyState title="No activity yet" description="Learn today's word, take a quiz or open a grammar lesson. Your charts will appear here." /></Card>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">

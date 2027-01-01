@@ -16,7 +16,7 @@ function firebaseConfigFromEnv() {
   const raw = (process.env.FIREBASE_CONFIG || "").trim();
   if (!raw) return "";
   const body = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)
-    .replace(/\/\/.*$/gm, "")
+    .replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\/.*$|\/\*[\s\S]*?\*\//gm, (_m, str) => str ?? "") // remove comments, but not "//" inside a value such as a URL
     .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')
     .replace(/'([^']*)'/g, '"$1"')
     .replace(/,\s*}/g, "}");
@@ -27,6 +27,39 @@ function firebaseConfigFromEnv() {
 }
 
 const hash = (s) => createHash("sha256").update(s).digest("hex").slice(0, 10);
+
+// Sets the theme before the page paints. It is the only inline script, and the security policy allows exactly this text.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("ww-theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");document.documentElement.style.colorScheme=d?"dark":"light"}catch(e){}`;
+
+/**
+ * Content-Security-Policy: the page may only run its own scripts and only talk to the services
+ * WordWise uses (Groq, Google sign-in, Firestore, Google Fonts). If a malicious script were ever
+ * injected, it could neither run nor send the saved Groq key anywhere else.
+ * Build with CSP=off to leave the policy out (for example while debugging sign-in on a new host).
+ */
+function contentSecurityPolicy(firebaseConfig) {
+  if ((process.env.CSP || "").toLowerCase() === "off") return "";
+  let authDomain = "";
+  try { authDomain = firebaseConfig ? JSON.parse(firebaseConfig).authDomain || "" : ""; } catch {}
+  const authFrames = ["https://*.firebaseapp.com", "https://*.web.app", ...(authDomain && !/\.(firebaseapp\.com|web\.app)$/.test(authDomain) ? [`https://${authDomain}`] : [])];
+  const policy = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", `'sha256-${createHash("sha256").update(THEME_SCRIPT).digest("base64")}'`, "https://apis.google.com"], // apis.google.com: Google sign-in
+    "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"], // inline styles are used for chart and progress-bar sizes
+    "font-src": ["'self'", "https://fonts.gstatic.com"],
+    "img-src": ["'self'", "data:", "blob:", "https:"], // Google account photos
+    "connect-src": ["'self'", "https://api.groq.com", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://apis.google.com", "http://localhost:9099", "http://localhost:8080", ...(DEV ? ["ws://localhost:*", "http://localhost:*"] : [])],
+    "frame-src": authFrames, // Google sign-in window helper
+    "worker-src": ["'self'"],
+    "manifest-src": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+  };
+  return Object.entries(policy).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
+}
+const FIREBASE = firebaseConfigFromEnv();
+const CSP = contentSecurityPolicy(FIREBASE);
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)]));
 
 function finish(result) {
@@ -48,6 +81,7 @@ function finish(result) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${CSP ? `<meta http-equiv="Content-Security-Policy" content="${CSP}">\n` : ""}<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>WordWise — Learn practical English, one word a day</title>
 <meta name="description" content="Daily words, grammar lessons, professional phrases and an AI tutor for confident everyday and workplace English.">
 <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
@@ -62,7 +96,7 @@ function finish(result) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var t=localStorage.getItem("ww-theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");document.documentElement.style.colorScheme=d?"dark":"light"}catch(e){}</script>
+<script>${THEME_SCRIPT}</script>
 <link rel="stylesheet" href="${cssFile}">
 <script type="module" src="${jsFile}"></script>
 </head>
@@ -103,7 +137,7 @@ const options = {
   tsconfig: "tsconfig.json",
   define: {
     "process.env.NODE_ENV": DEV ? '"development"' : '"production"',
-    __FIREBASE_CONFIG__: JSON.stringify(firebaseConfigFromEnv()),
+    __FIREBASE_CONFIG__: JSON.stringify(FIREBASE),
     __DEV__: String(DEV),
   },
   logLevel: "warning",

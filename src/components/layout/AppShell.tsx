@@ -1,4 +1,3 @@
-"use client";
 import Link from "@/lib/router/Link";
 import { usePathname } from "@/lib/router";
 import { useEffect, useState } from "react";
@@ -14,6 +13,8 @@ import { InstallButton, SyncIndicator } from "./InstallAndSync";
 import { AccountGate, AccountMenu } from "./AccountGate";
 import { Welcome } from "./Welcome";
 import { useReminderScheduler } from "@/lib/reminders";
+import { fetchModels } from "@/lib/ai/groq";
+import { useDayKey } from "@/lib/useDayKey";
 
 function Logo({ collapsed }: { collapsed?: boolean }) {
   return (
@@ -153,9 +154,8 @@ function useModelBootstrap(hydrated: boolean) {
   const hasModels = useStore((s) => s.settings.models.length > 0);
   useEffect(() => {
     if (!hydrated || !configured || hasModels) return;
-    fetch("/api/ai/models")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => j?.models && useStore.getState().setModels(j.models, j.recommended))
+    fetchModels()
+      .then((j) => useStore.getState().setModels(j.models, j.recommended))
       .catch(() => {});
   }, [hydrated, configured, hasModels]);
 }
@@ -164,6 +164,13 @@ function Shell({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
   useModelBootstrap(hydrated);
   useReminderScheduler();
+
+  // Housekeeping once the data has loaded and again each new day: summarise old activity
+  // and archive old chats, so saved data stays well under the browser and sync limits.
+  const day = useDayKey();
+  useEffect(() => {
+    if (hydrated) useStore.getState().tidyHistory();
+  }, [hydrated, day]);
 
   const [collapsed, setCollapsed] = useState(false);
 

@@ -1,4 +1,3 @@
-"use client";
 import { Check, Lightbulb, X } from "lucide-react";
 import type { GrammarLesson } from "@/lib/types";
 import { Card, CardHeader } from "@/components/ui";

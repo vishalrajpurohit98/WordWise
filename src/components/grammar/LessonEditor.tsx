@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import type { GrammarLesson } from "@/lib/types";
 import { Button, Input, Label, Textarea } from "@/components/ui";

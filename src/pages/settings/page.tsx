@@ -1,10 +1,10 @@
-"use client";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Database, Download, Eye, EyeOff, KeyRound, RefreshCw, Trash2, Upload, Zap } from "lucide-react";
 import { useAIStatus } from "@/store/aiStatus";
-import { getExportData, initialData, useStore, type DataState } from "@/store/useStore";
+import { getExportData, sanitizeData, useStore, type DataState } from "@/store/useStore";
 import { PROFILE_INFO } from "@/lib/ai/modelSelection";
+import { fetchModels as loadModels, removeKey, saveKey, testConnection } from "@/lib/ai/groq";
 import type { AIProfile, ModelInfo } from "@/lib/types";
 import { cn, downloadFile } from "@/lib/utils";
 import { useSync } from "@/lib/sync/config";
@@ -16,17 +16,8 @@ import { ReminderSettings } from "@/components/settings/ReminderSettings";
 import { Bell } from "lucide-react";
 import { Badge, Button, Card, CardHeader, ConfirmDialog, Input, Label, PageHeader, Select } from "@/components/ui";
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(url, { ...init, headers: { "Content-Type": "application/json" } }).catch(() => {
-    throw new Error("You appear to be offline.");
-  });
-  const j = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(j?.error?.message ?? `Request failed (${r.status}).`);
-  return j as T;
-}
-
 function ConnectionCard() {
-  const { configured, source, masked, refresh, loading } = useAIStatus();
+  const { configured, masked, refresh, loading } = useAIStatus();
   const setModels = useStore((s) => s.setModels);
   const manualModel = useStore((s) => s.settings.manualModel);
   const [key, setKey] = useState("");
@@ -41,10 +32,7 @@ function ConnectionCard() {
     setSaving(true);
     setTestResult(null);
     try {
-      const r = await api<{ models: ModelInfo[]; recommended: Partial<Record<AIProfile, string>> }>("/api/ai/settings", {
-        method: "POST",
-        body: JSON.stringify({ apiKey: key }),
-      });
+      const r = await saveKey(key);
       setModels(r.models, r.recommended);
       setKey("");
       await refresh();
@@ -60,7 +48,7 @@ function ConnectionCard() {
     setTesting(true);
     setTestResult(null);
     try {
-      const r = await api<{ model: string; ms: number }>("/api/ai/test", { method: "POST", body: JSON.stringify({ model: manualModel ?? useStore.getState().settings.recommended.tutor }) });
+      const r = await testConnection(manualModel ?? useStore.getState().settings.recommended.tutor);
       setTestResult(`Connection works. ${r.model} replied in ${r.ms} ms.`);
       toast.success("Connection works");
     } catch (e) {
@@ -73,7 +61,7 @@ function ConnectionCard() {
 
   const remove = async () => {
     try {
-      await api("/api/ai/settings", { method: "DELETE" });
+      removeKey();
       await refresh();
       setTestResult(null);
       toast.success("Your Groq key was removed");
@@ -98,14 +86,14 @@ function ConnectionCard() {
           {configured && (
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" onClick={test} loading={testing}><Zap className="h-3.5 w-3.5" /> Test connection</Button>
-              {source === "cookie" && <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(true)}><Trash2 className="h-3.5 w-3.5" /> Remove key</Button>}
+              <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(true)}><Trash2 className="h-3.5 w-3.5" /> Remove key</Button>
             </div>
           )}
         </div>
         {testResult && <p className="flex items-center gap-1.5 text-sm text-success"><CheckCircle2 className="h-4 w-4" /> {testResult}</p>}
 
         <div>
-          <Label htmlFor="groq-key">{configured && source === "cookie" ? "Replace API key" : "Groq API key"}</Label>
+          <Label htmlFor="groq-key">{configured ? "Replace API key" : "Groq API key"}</Label>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Input id="groq-key" type={show ? "text" : "password"} value={key} onChange={(e) => setKey(e.target.value)} placeholder="gsk_…" autoComplete="off" spellCheck={false} className="pr-10" />
@@ -135,7 +123,7 @@ function ModelsCard() {
   const fetchModels = async (force: boolean) => {
     setLoading(true);
     try {
-      const r = await api<{ models: ModelInfo[]; recommended: Partial<Record<AIProfile, string>> }>(`/api/ai/models${force ? "?refresh=1" : ""}`);
+      const r = await loadModels(force);
       setModels(r.models, r.recommended);
       toast.success(`${r.models.length} models loaded`);
     } catch (e) {
@@ -175,7 +163,7 @@ function ModelsCard() {
                   {(Object.keys(PROFILE_INFO) as AIProfile[]).map((p) => (
                     <tr key={p} className="border-b border-line last:border-0">
                       <td className="py-2.5 pr-3"><div className="font-medium">{PROFILE_INFO[p].label}</div><div className="text-xs text-muted">{PROFILE_INFO[p].why}</div></td>
-                      <td className="py-2.5 pr-3"><code className="rounded bg-subtle px-1.5 py-0.5 text-xs">{settings.manualModel ?? settings.recommended[p] ?? "chosen by server"}</code>{!settings.manualModel && <Badge tone="accent" className="ml-2">Auto</Badge>}</td>
+                      <td className="py-2.5 pr-3"><code className="rounded bg-subtle px-1.5 py-0.5 text-xs">{settings.manualModel ?? settings.recommended[p] ?? "chosen automatically"}</code>{!settings.manualModel && <Badge tone="accent" className="ml-2">Auto</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -213,10 +201,9 @@ function DataCard() {
     try {
       const j = JSON.parse(await f.text());
       const data = j?.app === "wordwise" ? j.data : j;
-      if (!data || typeof data !== "object" || !("words" in data)) throw new Error();
-      const clean: Partial<DataState> = {};
-      (Object.keys(initialData) as (keyof DataState)[]).forEach((k) => { if (k in data) (clean as Record<string, unknown>)[k] = data[k]; });
-      setPending(clean);
+      if (!data || typeof data !== "object" || Array.isArray(data) || !data.words || typeof data.words !== "object" || Array.isArray(data.words)) throw new Error();
+      // Keep only well-formed entries, so a damaged or hand-edited file can't break the app.
+      setPending(sanitizeData(data));
     } catch {
       toast.error("That file isn't a WordWise backup.");
     } finally {

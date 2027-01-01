@@ -8,7 +8,8 @@ export const SECTIONS: Record<string, (keyof DataState)[]> = {
   phrases: ["phraseBookmarks", "phrasesLearned", "customPhrases"],
   interview: ["interviewSets", "interviewAttempts"],
   chats: ["conversations"],
-  activity: ["activity", "sentenceHistory"],
+  activity: ["activity", "activitySummary", "sentenceHistory"],
+  // archivedChats is deliberately not listed: the archive stays on the device.
   settings: ["settings", "preferences"],
 };
 
@@ -55,7 +56,7 @@ export function parseFirebaseConfig(text: string): FirebaseWebConfig {
   if (start < 0 || end < 0) throw new Error("Paste the firebaseConfig object from the Firebase console.");
   const body = text
     .slice(start, end + 1)
-    .replace(/\/\/.*$/gm, "")
+    .replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\/.*$|\/\*[\s\S]*?\*\//gm, (_m: string, str?: string) => str ?? "") // remove comments, but not "//" inside a value such as a URL
     .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')
     .replace(/'([^']*)'/g, '"$1"')
     .replace(/,\s*}/g, "}");

@@ -10,10 +10,24 @@ const FALLBACK_DISTRACTORS = [
   "To arrive later than planned",
 ];
 
+/** The first `n` distractors that differ from the answer and from each other. */
+function distinct(answer: string, candidates: string[], n = 3): string[] {
+  const seen = new Set([answer.trim().toLowerCase()]);
+  const out: string[] = [];
+  for (const c of candidates) {
+    const k = c.trim().toLowerCase();
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(c);
+    if (out.length === n) break;
+  }
+  return out;
+}
+
 /** Build a meaning question from local data (no AI needed). */
 export function meaningQuestion(word: WordEntry, others: WordEntry[]): QuizQuestion {
   const pool = shuffle(others.filter((o) => o.id !== word.id).map((o) => o.meaning));
-  const distractors = [...pool, ...shuffle(FALLBACK_DISTRACTORS)].slice(0, 3);
+  const distractors = distinct(word.meaning, [...pool, ...shuffle(FALLBACK_DISTRACTORS)]);
   const options = shuffle([word.meaning, ...distractors]);
   return {
     id: uid("q"),
@@ -40,7 +54,7 @@ export function clozeQuestions(word: WordEntry, others: WordEntry[], count = 3):
   return sentences.slice(0, count).map((s) => {
     const match = s.match(re)![0];
     const blanked = s.replace(re, "_____");
-    const distractors = [...otherWords, ...shuffle(fillers)].filter((w) => w.toLowerCase() !== match.toLowerCase()).slice(0, 3);
+    const distractors = distinct(match, [...otherWords, ...shuffle(fillers)]);
     const options = shuffle([match, ...distractors]);
     return {
       id: uid("q"),

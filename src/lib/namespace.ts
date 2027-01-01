@@ -10,6 +10,8 @@ export const setNamespace = (ns: string) => {
 };
 export const dataKey = (ns = current) => (ns === "guest" ? "wordwise-data" : `wordwise-data-u-${ns}`);
 export const groqKeyName = (ns = current) => (ns === "guest" ? "ww-groq-key" : `ww-groq-key-u-${ns}`);
+/** When this device's Groq key was last set or removed (lets the newest change win across devices). */
+export const groqKeyAtName = (ns = current) => `${groqKeyName(ns)}-at`;
 export const syncMetaKey = (ns = current) => `ww-sync-meta-u-${ns}`;
 
 /** Set by the account controller so the Groq key can follow the user to other devices. */

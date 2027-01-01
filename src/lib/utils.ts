@@ -93,3 +93,8 @@ export function speak(text: string) {
 export function capitalize(s: string) {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
+
+/** Size of a string in bytes once saved or uploaded (UTF-8), which is what storage limits count. */
+export function byteSize(s: string): number {
+  return new TextEncoder().encode(s).length;
+}

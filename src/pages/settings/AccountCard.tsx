@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { toast } from "sonner";
 import { RefreshCw, UserRound } from "lucide-react";
@@ -57,7 +56,7 @@ export function AccountCard() {
                   : sync.status === "synced" ? <>Synced{sync.lastSyncedAt ? ` at ${new Date(sync.lastSyncedAt).toLocaleTimeString()}` : ""}. Changes upload automatically.</>
                   : "Syncing…"}
               </div>
-              <Button size="sm" variant="secondary" onClick={() => syncNow().then(() => toast.success("Synced"))}><RefreshCw className="h-3.5 w-3.5" /> Sync now</Button>
+              <Button size="sm" variant="secondary" onClick={() => syncNow().then((ok) => (ok ? toast.success("Synced") : toast.error("Couldn't sync right now. Your changes are safe on this device and will upload when the connection is back.")))}><RefreshCw className="h-3.5 w-3.5" /> Sync now</Button>
             </div>
             <p className="text-xs text-muted">Your words, lessons, chats, progress and Groq key are saved to your account. Only you can see them.</p>
           </>

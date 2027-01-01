@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
@@ -18,7 +17,7 @@ export function DailyWordsCard() {
   const prog = libraryProgress(new Set([...Object.values(words).map((w) => w.word.toLowerCase()), ...knownWords]));
 
   const options = [
-    { value: "library" as const, title: "WordWise library", text: `366 advanced workplace words in a planned order. Works without AI. Words you mark as known are skipped.` },
+    { value: "library" as const, title: "WordWise library", text: `${prog.total.toLocaleString()} workplace words in a planned order. Works without AI. Words you mark as known are skipped.` },
     { value: "ai" as const, title: "AI-chosen words", text: configured ? "Groq picks a new useful word each day, never repeating one you've seen." : "Needs a Groq key (add one below). Until then, the library is used." },
   ];
   return (

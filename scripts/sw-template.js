@@ -39,7 +39,12 @@ self.addEventListener("fetch", (e) => {
 
   // Pages: network first so updates arrive, cached shell when offline.
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match("./index.html")));
+    // Give the network a few seconds; on a weak connection fall back to the cached app instead of hanging.
+    const network = fetch(req);
+    const slow = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 4000));
+    e.respondWith(
+      Promise.race([network, slow]).catch(async () => (await caches.match("./index.html")) || network)
+    );
     return;
   }
   // Built assets have hashed names: cache first.
